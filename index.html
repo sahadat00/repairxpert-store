@@ -6,7 +6,6 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="logo.png">
 <link rel="apple-touch-icon" href="logo.png">
-<meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
 <meta name="theme-color" content="#0b0b0c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -19,14 +18,14 @@
 header{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:2px solid var(--ac);padding-bottom:10px}
 .brand{display:flex;align-items:center;gap:10px}.brand img{height:38px;border-radius:6px}
 h1{font-size:20px;margin:0}h1 span{color:var(--ac)}
-button,input,select,textarea{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:9px 11px}
+button,input,select{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:9px 11px}
 button{cursor:pointer}button.p{background:var(--ac);border-color:var(--ac);color:#fff}
 #q{flex:1;min-width:0;margin:0;font-size:16px}
 .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}.chips button{white-space:nowrap;padding:6px 12px;border-radius:99px}.chips .on{background:var(--ac);border-color:var(--ac);color:#fff}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;margin-top:10px}.card h3{margin:0 0 2px;font-size:16px}
 .mu{color:var(--mu);font-size:13px}
 .badge{display:inline-block;background:#22c55e22;color:#22c55e;border-radius:99px;padding:2px 9px;font-size:12px;margin:4px 0}
-.wr{color:#f59e0b;font-size:13px;margin-top:2px;display:flex;gap:6px;align-items:flex-start}.wr span:last-child{white-space:pre-wrap;overflow-wrap:anywhere;min-width:0}textarea{width:100%;resize:none;overflow:hidden;line-height:1.35}td textarea.wd{margin-top:4px;font-size:12px}
+.wr{color:#f59e0b;font-size:13px;margin-top:2px}
 table{width:100%;border-collapse:collapse;margin-top:6px}th,td{text-align:left;padding:6px 4px;border-top:1px solid var(--bd);font-size:14px;vertical-align:top}th{color:var(--mu);font-weight:500;font-size:12px}
 td input{width:70px;padding:5px}.cw{width:100%;margin:4px 0;font-size:12px}td input.wd{width:100%;margin-top:4px;font-size:12px}.q{font-weight:600}
 .av,.na{border-radius:99px;padding:3px 10px;font-size:12px;font-weight:600;white-space:nowrap;border:1px solid;display:inline-block}
@@ -34,7 +33,7 @@ td input{width:70px;padding:5px}.cw{width:100%;margin:4px 0;font-size:12px}td in
 .qr{border-top:1px solid var(--bd);padding:8px 0;display:grid;grid-template-columns:1fr 1fr;gap:6px}.qr label{grid-column:1/3;font-weight:600}.qr input:not([type=checkbox]){width:100%}.qr input:last-child{grid-column:1/3}.row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.row>*{flex:1 1 90px}
 .rxb{display:inline-block;margin-top:4px;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:600;color:#facc15;background:#facc1522;border:1px solid #facc15}.rxb.off{color:var(--mu);background:none;border-color:var(--bd)}
 </style></head><body><div class="w">
-<header><div class="brand"><img src="logo.png" alt="" onerror="this.style.display='none'"><h1>Repair <span>Xpert</span></h1><span style="font-size:11px;color:#facc15;border:1px solid #facc15;border-radius:99px;padding:1px 7px">v22</span></div><span id="auth"></span></header>
+<header><div class="brand"><img src="logo.png" alt="" onerror="this.style.display='none'"><h1>Repair <span>Xpert</span></h1></div><span id="auth"></span></header>
 <div id="lg"></div>
 <div id="app" style="display:none">
 <div class="chips" id="nav" style="margin-top:10px"></div>
@@ -54,7 +53,7 @@ function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return
 try{rt=localStorage.getItem("rt")}catch(e){}
 function saveRt(){try{rt?localStorage.setItem("rt",rt):localStorage.removeItem("rt")}catch(e){}}
 function H(){var h={apikey:K,"Content-Type":"application/json"};if(tok)h.Authorization="Bearer "+tok;return h}
-async function api(p,o,n){o=o||{};var r=await fetch(U+"/rest/v1/"+p,{method:o.method||"GET",headers:H(),body:o.body});
+async function api(p,o,n){o=o||{};if((o.method||"GET")!="GET"&&p.indexOf("items")==0){midx=null;mcache={}}var r=await fetch(U+"/rest/v1/"+p,{method:o.method||"GET",headers:H(),body:o.body});
  if(r.status==401&&rt&&!n){await refresh();return api(p,o,1)}
  if(!r.ok){alert("Error "+r.status);return null}
  return r.status==204?[]:r.json().catch(function(){return[]})}
@@ -97,48 +96,59 @@ async function delU(i){var x=ppl[i];if(!confirm(x.email+" কে Remove কর�
  var r=await rpc("admin_delete_user",{target:x.email});
  if(!r.ok){await api("viewers?email=eq."+encodeURIComponent(x.email),{method:"PATCH",body:JSON.stringify({status:"rejected"})});alert("অ্যাক্সেস বন্ধ করা হয়েছে। অ্যাকাউন্ট সম্পূর্ণ মুছতে update.sql-এর SQL একবার চালাতে হবে।")}
  people()}
-function sz(e){e.style.height='auto';e.style.height=(e.scrollHeight+2)+'px'}
-function fw(id){var e=document.getElementById(id);if(!e)return;var t="ফিংগার কাজ না-ও করতে পারে";if(e.value.indexOf(t)>-1)return;e.value=e.value.trim()?e.value.trim()+"\n"+t:t;sz(e);e.dispatchEvent(new Event("change"))}
-function fwb(id){return'<button type="button" style="font-size:12px;padding:3px 9px;margin-top:3px;flex:0 0 auto" onclick="fw(\''+id+'\')">＋ ফিংগার কাজ না-ও করতে পারে</button>'}
-function search(){clearTimeout(timer);timer=setTimeout(run,150)}
-var rseq=0;
-function rank(a,tk){var sc={};function ms(m){if(sc[m]!=null)return sc[m];var l=m.toLowerCase(),w=l.split(/[^a-z0-9ঀ-৿]+/),n=0;tk.forEach(function(t){var b=5;if(w.indexOf(t)>-1)b=0;else if(w.some(function(x){return x.indexOf(t)==0}))b=1;else if(l.indexOf(t)>-1)b=/^\d+$/.test(t)?3:2;n+=b});return sc[m]=n}
- return a.slice().sort(function(x,y){return ms(x.model)-ms(y.model)||(x.model<y.model?-1:x.model>y.model?1:0)||(x.category<y.category?-1:x.category>y.category?1:0)})}
-async function run(){editIx=-1;aqIx=-1;mcache={};var my=++rseq;
- var q=v("q").toLowerCase().replace(/display|back part|middle part|button|battery/g," ").replace(/[(),*"]/g," ").trim();
- var tk=[];q.split(/\s+/).forEach(function(t){if(!t)return;if(t=="sm")t="samsung";else if(/^sm-/.test(t)){tk.push("samsung");t=t.slice(3)}if(t)tk.push(t)});
- var p="items?select=*&order=model,category&limit="+(tk.length?300:60)+(cat=="All"?"":"&category=eq."+encodeURIComponent(cat));
- if(tk.length){var all=function(m){m=m.toLowerCase();return tk.every(function(t){return m.indexOf(t)>-1})},M=[];groups.forEach(function(g){if(g.models.some(all))M=M.concat(g.models)});
-  var or=[tk.length>1?"and("+tk.map(function(t){return"model.ilike.*"+t+"*"}).join(",")+")":"model.ilike.*"+tk[0]+"*"];if(M.length)or.push("and(category.eq.Display,model.in.("+M.map(function(m){return'"'+m+'"'}).join(",")+"))");
-  p+="&or="+encodeURIComponent("("+or.join(",")+")")}
- var res=await api(p)||[];if(my!=rseq)return;
- rows=tk.length?rank(res,tk):res;draw()}
+function search(){clearTimeout(timer);timer=setTimeout(run,250)}
+var midx=null;
+async function getIdx(){if(!midx){var all=[],seen={},off=0;while(1){var d=await api("items?select=model&order=model&limit=1000&offset="+off)||[];d.forEach(function(x){if(!seen[x.model]){seen[x.model]=1;all.push(x.model)}});if(d.length<1000)break;off+=1000}midx=all}return midx}
+function wd(x){return x.toLowerCase().split(/[^a-z0-9\u0980-\u09ff]+/).filter(Boolean)}
+function qvars(q){var t=wd(q),vs=[t];if(t[0]=="sm")vs.push(["samsung"].concat(t.slice(1)));return vs}
+function rankM(m,vs){var nm=nk(m),w=wd(m),best=9;vs.forEach(function(t){var j=t.join("");if(!j)return;var r=9;
+ if(t.every(function(x){return w.indexOf(x)>-1}))r=0;
+ else if(nm.indexOf(j)==0||w.some(function(x){return x.indexOf(j)==0}))r=1;
+ else if(nm.indexOf(j)>-1)r=2;
+ else if(t.every(function(x){return nm.indexOf(x)>-1}))r=3;
+ if(r<best)best=r});return best}
+async function run(){editIx=-1;
+ var q=v("q").toLowerCase().replace(/display|back part|middle part|button|battery/g,"").replace(/[(),*"]/g,"").trim();
+ var cf=cat=="All"?"":"&category=eq."+encodeURIComponent(cat);
+ if(!q){rows=await api("items?select=*&order=model,category&limit=60"+cf)||[];draw();return}
+ var idx=await getIdx(),vs=qvars(q),sc=[];
+ idx.forEach(function(m){var r=rankM(m,vs);if(r<9)sc.push([r,m])});
+ sc.sort(function(a,b){return a[0]-b[0]||(a[1]<b[1]?-1:1)});
+ var top=sc.slice(0,40).map(function(x){return x[1]});
+ if(!top.length){rows=[];draw();return}
+ var M=[];groups.forEach(function(g){if(g.models.some(function(m){return top.indexOf(m)>-1}))M=M.concat(g.models)});
+ var inl=function(a){return a.map(function(m){return'"'+m.replace(/"/g,'\\"')+'"'}).join(",")};
+ var or=["model.in.("+inl(top)+")"];if(M.length)or.push("and(category.eq.Display,model.in.("+inl(M)+"))");
+ var r=await api("items?select=*&order=model,category&limit=300"+cf+"&or="+encodeURIComponent("("+or.join(",")+")"))||[];
+ var pos={};top.forEach(function(m,i){pos[m]=i});
+ r.sort(function(a,b){return(pos[a.model]==null?999:pos[a.model])-(pos[b.model]==null?999:pos[b.model])});
+ rows=r;draw()}
 function sel(c){cat=c;run()}
 function draw(){
- var by={},showB=admin||SHOW_BUY;cm=[];cks=[];
+ var by={},showB=admin||SHOW_BUY;cm=[];
  rows.forEach(function(r,ix){var k=r.model+"|"+r.category;(by[k]=by[k]||[]).push(ix)});
  var h="";
  Object.keys(by).forEach(function(k){var p=k.split("|"),g=groups.filter(function(g){return g.models.indexOf(p[0])>-1})[0];
   h+='<div class="card"><h3>'+esc(p[0])+' — '+p[1]+'</h3>';
   if(p[1]=="Display"){var oth=g?g.models.filter(function(x){return x!=p[0]}):[];
    if(oth.length)h+='<span class="badge">✔ মেলে: '+oth.map(esc).join(", ")+'</span>';
-   if(admin&&by[k].indexOf(editIx)<0){cm.push(p[0]);h+='<input class="cw" placeholder="মেলে এমন মডেল (ঐচ্ছিক), কমা দিয়ে লিখুন" value="'+esc(oth.join(", "))+'" onchange="setCompat(cm['+(cm.length-1)+'],this.value).then(run)">'}}
+   if(admin){cm.push(p[0]);h+='<input class="cw" placeholder="মেলে এমন মডেল (ঐচ্ছিক), কমা দিয়ে লিখুন" value="'+esc(oth.join(", "))+'" onchange="setCompat(cm['+(cm.length-1)+'],this.value).then(run)">'}}
   h+='<table><tr><th>Type / Color</th>'+(showB?'<th>Buy</th>':'')+'<th>Sale</th><th>Status</th></tr>';
   by[k].forEach(function(ix){var r=rows[ix];
-   if(admin&&ix==editIx){var hf=/\s*with frame$/i.test(r.quality||""),bq=(r.quality||"").replace(/\s*with frame$/i,""),eg=groups.filter(function(g){return g.models.indexOf(r.model)>-1})[0],eo=eg?eg.models.filter(function(x){return x!=r.model}):[];h+='<tr><td colspan="4"><div class="row"><select id="ed_c">'+cats.slice(1).map(function(c){return'<option'+(c==r.category?' selected':'')+'>'+c+'</option>'}).join("")+'</select><input id="ed_m" placeholder="Model" value="'+esc(r.model)+'"></div><div class="row"><input id="ed_q" placeholder="Type / Color (AMOLED, IPS, Black...)" value="'+esc(bq)+'" style="flex:1 1 100%"></div><div class="row"><label style="color:#60a5fa;flex:1 1 100%"><input type="checkbox" id="ed_f"'+(hf?' checked':'')+'> With Frame (ফ্রেমসহ)</label></div><div class="row"><input id="ed_cw" placeholder="মেলে এমন ডিসপ্লের মডেল (শুধু Display), কমা দিয়ে লিখুন" value="'+esc(eo.join(", "))+'" style="flex:1 1 100%"></div><div class="row"><input id="ed_b" placeholder="Buy (1300 বা 1300-1500)" value="'+esc(pd(r,"buy"))+'"><input id="ed_s" placeholder="Sale (1300 বা 1300-1500)" value="'+esc(pd(r,"sale"))+'"></div><div class="row"><textarea id="ed_w" rows="2" placeholder="⚠ সতর্কতা (ঐচ্ছিক)" oninput="sz(this)" style="flex:1 1 100%">'+esc(r.warn)+'</textarea>'+fwb('ed_w')+'</div><div class="row"><input id="ed_n" placeholder="Note (ঐচ্ছিক)" value="'+esc(r.note)+'" style="flex:1 1 100%"></div><div class="row"><label style="color:#facc15;flex:1 1 45%"><input type="checkbox" id="ed_r"'+(r.rx?' checked':'')+'> RX Stock</label><label style="color:#22c55e;flex:1 1 45%"><input type="checkbox" id="ed_a"'+(r.available?' checked':'')+'> Available</label></div>'+eaHtml(r)+'<div class="row"><button class="p" onclick="saveEdit('+ix+')">Save</button><button onclick="editIx=-1;draw()">Cancel</button></div></td></tr>';return}
+   if(admin&&ix==editIx){h+='<tr><td colspan="4"><div class="row"><input id="ed_m" placeholder="Model" value="'+esc(r.model)+'"><input id="ed_q" placeholder="Type / Color" value="'+esc(r.quality)+'"></div><div class="row"><input id="ed_b" placeholder="Buy" value="'+esc(pv(r,"buy"))+'"><input id="ed_s" placeholder="Sale" value="'+esc(pv(r,"sale"))+'"></div><div class="row"><label style="color:#facc15;flex:1 1 100%"><input type="checkbox" id="ed_r"'+(r.rx?' checked':'')+'> RX Stock</label></div><div class="row"><button class="p" onclick="saveEdit('+ix+')">Save</button><button onclick="editIx=-1;draw()">Cancel</button></div></td></tr>';return}
    h+='<tr><td class="q">'+esc(r.quality||"—")+(r.note?'<div class="mu">'+esc(r.note)+'</div>':'');
-   if(admin)h+='<textarea class="wd" id="wd'+ix+'" rows="2" placeholder="⚠ সতর্কতা/রিকোয়ারমেন্ট" oninput="sz(this)" onchange="upd('+ix+',\'warn\',this.value)">'+esc(r.warn)+'</textarea>'+fwb('wd'+ix);
-   else if(r.warn)h+='<div class="wr"><span>⚠</span><span>'+esc(r.warn)+'</span></div>';
+   if(admin)h+='<input class="wd" placeholder="⚠ সতর্কতা/রিকোয়ারমেন্ট" value="'+esc(r.warn)+'" onchange="upd('+ix+',\'warn\',this.value)">';
+   else if(r.warn&&!(p[1]!="Display"&&/ফিঙ্গার|finger/i.test(r.warn)))h+='<div class="wr">⚠ '+esc(r.warn)+'</div>';
    h+=r.rx?'<div><span class="rxb">RX Stock</span></div>':'';
    h+='</td>';
-   if(admin)h+='<td><input value="'+esc(pd(r,"buy"))+'" onchange="updP('+ix+',\'buy\',this.value)"></td><td><input value="'+esc(pd(r,"sale"))+'" onchange="updP('+ix+',\'sale\',this.value)"></td><td><button class="'+(r.available?"av":"na")+'" onclick="upd('+ix+',\'available\','+!r.available+',1)">'+(r.available?"Available":"Not Available")+'</button> <button onclick="del('+ix+')">🗑</button> <button onclick="editRow('+ix+')">✏</button></td>';
-   else h+=(showB?'<td>৳'+esc(pd(r,'buy'))+'</td>':'')+'<td>৳'+esc(pd(r,'sale'))+'</td><td><span class="'+(r.available?"av":"na")+'">'+(r.available?"Available":"Not Available")+'</span></td>';
+   if(admin)h+='<td><input value="'+esc(pv(r,"buy"))+'" onchange="updP('+ix+',\'buy\',this.value)"></td><td><input value="'+esc(pv(r,"sale"))+'" onchange="updP('+ix+',\'sale\',this.value)"></td><td><button class="'+(r.available?"av":"na")+'" onclick="upd('+ix+',\'available\','+!r.available+',1)">'+(r.available?"Available":"Not Available")+'</button> <button onclick="del('+ix+')">🗑</button> <button onclick="editRow('+ix+')">✏</button></td>';
+   else h+=(showB?'<td>৳'+esc(pv(r,'buy'))+'</td>':'')+'<td>৳'+esc(pv(r,'sale'))+'</td><td><span class="'+(r.available?"av":"na")+'">'+(r.available?"Available":"Not Available")+'</span></td>';
    h+='</tr>'});h+='</table></div>'});
- document.getElementById("res").innerHTML=h||'<p class="mu">কিছু পাওয়া যায়নি</p>';document.querySelectorAll("#res textarea").forEach(sz);
+ document.getElementById("res").innerHTML=h||'<p class="mu">কিছু পাওয়া যায়নি</p>';
  document.getElementById("cats").innerHTML=cats.map(function(c){return'<button class="'+(c==cat?"on":"")+'" onclick="sel(\''+c+'\')">'+c+'</button>'}).join("");
  document.getElementById("auth").innerHTML='<span class="mu">'+(admin?"Admin":"Viewer")+'</span> <button onclick="logout()">Logout</button>'}
 function forms(){
- document.getElementById("addbox").innerHTML=admin?'<div class="card"><h3>নতুন প্রাইস যোগ করুন</h3><div class="row"><select id="nc" onchange="catChg();mhint()"><option>Display</option><option>Back Part</option><option>Middle Part</option><option>Button</option><option>Battery</option></select><input id="nm" placeholder="Model (Samsung A51)" oninput="aqFrom=0;mhint()"></div><div id="mh" style="color:#facc15;font-size:13px;margin:4px 0"></div><input id="nn" placeholder="Note (ঐচ্ছিক)" style="width:100%;margin-top:6px"><p class="mu">যে কোয়ালিটি আছে শুধু তার Buy/Sale লিখুন, টিক নিজে পড়ে যাবে।</p><div id="qs"></div><div class="row" id="orow"><input id="no" placeholder="নতুন কালার/কোয়ালিটি লিখুন"><button onclick="addOpt()">＋ অপশন যোগ</button></div><div id="cwrap"><input id="ac" placeholder="যে মডেলের ডিসপ্লের সাথে মেলে (ঐচ্ছিক), কমা দিয়ে লিখুন" style="width:100%;margin-top:6px"></div><div class="row"><button class="p" onclick="add()">Add</button><button onclick="togAdd()">Close</button></div></div>':"";document.getElementById("plus").style.display=admin?"block":"none";
+ document.getElementById("addbox").innerHTML=admin?'<div class="card"><h3>নতুন প্রাইস যোগ করুন</h3><div class="row"><select id="nc" onchange="catChg();mhint()"><option>Display</option><option>Back Part</option><option>Middle Part</option><option>Button</option><option>Battery</option></select><input id="nm" placeholder="Model (Samsung A51)" oninput="mhint()"></div><div id="mh" style="color:#facc15;font-size:13px;margin:4px 0"></div><input id="nn" placeholder="Note (ঐচ্ছিক)" style="width:100%;margin-top:6px"><p class="mu">যে কোয়ালিটি আছে শুধু তার Buy/Sale লিখুন, টিক নিজে পড়ে যাবে।</p><div id="qs"></div><div class="row" id="orow"><input id="no" placeholder="নতুন কালার/কোয়ালিটি লিখুন"><button onclick="addOpt()">＋ অপশন যোগ</button></div><div id="cwrap"><input id="ac" placeholder="যে মডেলের ডিসপ্লের সাথে মেলে (ঐচ্ছিক), কমা দিয়ে লিখুন" style="width:100%;margin-top:6px"></div><div class="row"><button class="p" onclick="add()">Add</button><button onclick="togAdd()">Close</button></div></div>':"";document.getElementById("plus").style.display=admin?"block":"none";
  document.getElementById("adm").innerHTML=admin?'<div class="card"><h3>অপশন তালিকা (কালার / কোয়ালিটি)</h3><p class="mu">মুছতে ✕ চাপুন। নতুন যোগ করতে Store-এর ＋ ফর্মে "অপশন যোগ" ব্যবহার করুন।</p><div id="optl"></div></div><div class="card"><h3>Backup / Restore</h3><p class="mu">Backup: সব ডেটা CSV ফাইল হয়ে নামবে। Restore: আগের Backup ফাইল আপলোড করলে যেগুলো নেই সেগুলো ফিরে আসবে, যেগুলো আছে দ্বিগুণ হবে না।</p><div class="row"><button class="p" onclick="backup()">⬇ Backup CSV</button><button onclick="document.getElementById(\'rf\').click()">⬆ Restore CSV</button></div><input id="rf" type="file" accept=".csv" style="display:none" onchange="restore(this)"></div>':"";
  document.getElementById("acc").innerHTML='<div class="card"><h3>🔒 Security — পাসওয়ার্ড বদলান</h3><div class="row"><input id="op" type="password" placeholder="পুরনো পাসওয়ার্ড"></div><div class="row"><input id="np" type="password" placeholder="নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)"><button class="p" onclick="chPw()">Change</button></div></div>';if(admin){qrows();optList()}}
 async function chPw(){var o=v("op"),p=v("np");if(!o){alert("পুরনো পাসওয়ার্ড দিন");return}if(p.length<6){alert("নতুন পাসওয়ার্ড কমপক্ষে ৬ অক্ষর দিন");return}
@@ -156,11 +166,10 @@ function qlist(){return SINGLE[v("nc")]?["_"]:olist(v("nc")).concat([""])}
 function togAdd(){var b=document.getElementById("addbox");b.style.display=b.style.display=="none"?"block":"none"}
 function catChg(){document.getElementById("nm").placeholder=v("nc")=="Battery"?"Battery model (BN54)":"Model (Samsung A51)";qrows()}
 function qrows(){var h="";qlist().forEach(function(q,i){var t='oninput="document.getElementById(\'c'+i+'\').checked=true"';
- h+='<div class="qr"><label><input type="checkbox" id="c'+i+'"'+(q=="_"?" checked":"")+'> '+(q=="_"?"Middle Part":q?esc(q):'<input id="x'+i+'" placeholder="অন্য কোয়ালিটি (ঐচ্ছিক)">')+'</label><input id="b'+i+'" placeholder="Buy (1300 বা 1300-1500)" '+t+'><input id="s'+i+'" placeholder="Sale (1300 বা 1300-1500)" '+t+'><textarea id="w'+i+'" rows="1" placeholder="⚠ সতর্কতা (ঐচ্ছিক)" oninput="sz(this)" style="grid-column:1/3"></textarea><div style="grid-column:1/3">'+fwb('w'+i)+'</div><label style="font-weight:500;color:#facc15"><input type="checkbox" id="r'+i+'"> RX Stock (আমাদের দোকানে আছে)</label>'+(v("nc")=="Display"&&/amoled|ips/i.test(q)?'<label style="font-weight:500;color:#60a5fa"><input type="checkbox" id="f'+i+'" onchange="if(this.checked)document.getElementById(\'c'+i+'\').checked=true"> With Frame (ফ্রেমসহ)</label>':'')+'</div>'});
+ h+='<div class="qr"><label><input type="checkbox" id="c'+i+'"'+(q=="_"?" checked":"")+'> '+(q=="_"?"Middle Part":q?esc(q):'<input id="x'+i+'" placeholder="অন্য কোয়ালিটি (ঐচ্ছিক)">')+'</label>'+(v("nc")=="Display"&&(q=="AMOLED"||q=="IPS")?'<label style="font-weight:500;color:#38bdf8"><input type="checkbox" id="f'+i+'"> With Frame</label>':'')+'<input id="b'+i+'" placeholder="Buy (1300 বা 1300-1500)" '+t+'><input id="s'+i+'" placeholder="Sale (1300 বা 1300-1500)" '+t+'><input id="w'+i+'" placeholder="⚠ সতর্কতা (ঐচ্ছিক)" style="grid-column:1/3"><label style="font-weight:500;color:#facc15"><input type="checkbox" id="r'+i+'"> RX Stock (আমাদের দোকানে আছে)</label></div>'});
  document.getElementById("qs").innerHTML=h;document.getElementById("orow").style.display=SINGLE[v("nc")]?"none":"flex";document.getElementById("cwrap").style.display=v("nc")=="Display"?"block":"none"}
 async function add(){var m=v("nm").trim();if(!m){alert("Model লিখুন");return}
- var o=[];qlist().forEach(function(q,i){if(!document.getElementById("c"+i).checked)return;var n=q=="_"?"":(q||v("x"+i).trim());if(!n&&q!="_")return;
-  var fe=document.getElementById("f"+i);if(fe&&fe.checked)n+=" With Frame";
+ var o=[];qlist().forEach(function(q,i){if(!document.getElementById("c"+i).checked)return;var n=q=="_"?"":(q||v("x"+i).trim());if(!n&&q!="_")return;var fe=document.getElementById("f"+i);if(fe&&fe.checked)n+=" with Frame";
   var rxv=document.getElementById("r"+i).checked;o.push(Object.assign({model:m,category:v("nc"),quality:n,warn:v("w"+i).trim(),note:v("nn").trim(),available:true},pf("buy",v("b"+i)),pf("sale",v("s"+i)),rxv?{rx:true}:{}))});
  if(!o.length){alert("কমপক্ষে একটা কোয়ালিটির দাম দিন");return}
  var cat=v("nc"),f=await findM(m,cat),tgt=null;
@@ -168,12 +177,12 @@ async function add(){var m=v("nm").trim();if(!m){alert("Model লিখুন");
  if(tgt){var have=f.L.filter(function(x){return x.model==tgt}).map(function(x){return x.quality}),dup=o.filter(function(r){return have.some(function(h){return nk(h)==nk(r.quality)})});
   if(f.ex||dup.length){var msg='⚠ "'+tgt+'" ('+cat+') আগে থেকেই যোগ করা আছে।\nআছে: '+have.map(function(q){return q||"(single)"}).join(", ");
    if(dup.length)msg+='\n\nএই কোয়ালিটি আগে থেকেই আছে, তাই বাদ যাবে: '+dup.map(function(r){return r.quality||"(single)"}).join(", ")+'\n(দাম বদলাতে ✏ Edit ব্যবহার করুন)';
-   msg+='\n\nOK = "'+tgt+'"-এর সাথে বাকিগুলো যোগ করুন\nCancel = বাতিল';if(!(aqFrom&&f.ex&&!dup.length)&&!confirm(msg))return}
+   msg+='\n\nOK = "'+tgt+'"-এর সাথে বাকিগুলো যোগ করুন\nCancel = বাতিল';if(!confirm(msg))return}
   o=o.filter(function(r){return dup.indexOf(r)<0});if(!o.length){alert("সবগুলো কোয়ালিটি আগে থেকেই আছে, নতুন কিছু যোগ হয়নি");return}
   o.forEach(function(r){r.model=tgt});m=tgt}
  await api("items",{method:"POST",body:JSON.stringify(o)});
  if(v("nc")=="Display"&&v("ac").trim()){var ex=groups.filter(function(g){return g.models.indexOf(m)>-1})[0],cur=ex?ex.models.filter(function(x){return x!=m}):[];await setCompat(m,cur.concat(v("ac").split(",")).join(","))}
- document.getElementById("q").value=m;document.getElementById("nm").value="";qrows();if(aqFrom){aqFrom=0;document.getElementById("addbox").style.display="none"}run()}
+ document.getElementById("q").value=m;document.getElementById("nm").value="";qrows();run()}
 var view="store",pc=0;
 function nav(){var l=[["store","🏠 Store"],["used","📱 Second Hand"]];if(admin){l.push(["approval","👥 Approval"+(pc?" ("+pc+")":"")]);l.push(["admin","⚙ Admin"])}l.push(["sec","🔒 Security"]);
  document.getElementById("nav").innerHTML=l.map(function(x){return'<button class="'+(x[0]==view?"on":"")+'" onclick="setView(\''+x[0]+'\')">'+x[1]+'</button>'}).join("")}
@@ -199,11 +208,9 @@ async function addOpt(){var n=v("no").trim();if(!n)return;
 function optList(){var h="";cats.slice(1).filter(function(c){return c!="Middle Part"}).forEach(function(c){h+='<div style="margin-top:8px"><b>'+c+'</b><div class="row">'+opts.filter(function(o){return o.category==c}).map(function(o){return'<button onclick="delOpt(\''+o.id+'\')">'+esc(o.name)+' ✕</button>'}).join("")+'</div></div>'});
  var e=document.getElementById("optl");if(e)e.innerHTML=h}
 async function delOpt(id){if(!confirm("এই অপশন মুছবেন? আগে যোগ করা দাম মুছবে না।"))return;await api("options?id=eq."+id,{method:"DELETE"});opts=await api("options?select=*&order=pos")||[];optList();qrows()}
-var cm=[],editIx=-1,aqIx=-1,cks=[],aqFrom=0;
-function pp(x){x=String(x==null?"":x).replace(/,/g,"").trim();if(/^\d+(\.\d+)?$/.test(x))return{n:+x,t:null};var m=x.match(/\d+/);return{n:m?+m[0]:0,t:x||null}}
+var cm=[],editIx=-1;
+function pp(x){x=String(x==null?"":x).trim();if(/^\d+(\.\d+)?$/.test(x))return{n:+x,t:null};var m=x.match(/\d+/);return{n:m?+m[0]:0,t:x||null}}
 function pv(r,k){var t=r[k+"_txt"];return t?t:r[k]}
-function gp(n){if(n.length<=3)return n;return n.slice(0,-3).replace(/\B(?=(\d{2})+(?!\d))/g,",")+","+n.slice(-3)}
-function pd(r,k){var x=pv(r,k);return String(x==null?"":x).replace(/\d{4,}/g,gp)}
 function pf(k,val,r){var q=pp(val),o={};o[k]=q.n;if(q.t)o[k+"_txt"]=q.t;else if(r&&(k+"_txt") in r)o[k+"_txt"]=null;return o}
 var mcache={};
 function nk(x){return x.toLowerCase().replace(/[^a-z0-9\u0980-\u09ff]/g,"")}
@@ -216,27 +223,10 @@ async function findM(m,c){var L=await getModels(c),k=nk(m),names={},ex=null,near
  return{ex:ex,near:near,L:L}}
 async function mhint(){var el=document.getElementById("mh");if(!el)return;var m=v("nm").trim();if(!m){el.textContent="";return}
  var c=v("nc"),f=await findM(m,c);el.textContent=f.ex?'⚠ "'+f.ex+'" ('+c+') আগে থেকেই আছে':(f.near?'❓ মিল আছে: "'+f.near+'" — এটাই কি?':"")}
-function eaHtml(r){var ql=SINGLE[r.category]?[]:olist(r.category).concat([""]),ex=rows.filter(function(x){return x.model==r.model&&x.category==r.category}).map(function(x){return nk(x.quality||"")});var h='<div style="border-top:1px solid var(--bd);margin-top:8px;padding-top:8px"><b>＋ নতুন কোয়ালিটি যোগ করুন</b><p class="mu">যেটা যোগ করবেন তার টিক দিন ও দাম লিখুন। আগে থেকে থাকা কোয়ালিটি বাদ যাবে।</p>';
- ql.forEach(function(q,i){var fc=r.category=="Display"&&/amoled|ips/i.test(q),pe=ex.indexOf(nk(q))>-1,fe2=fc&&ex.indexOf(nk(q+" With Frame"))>-1;if(q&&(fc?(pe&&fe2):pe))return;var ff=fc&&pe&&!fe2;var t='oninput="document.getElementById(\'ec'+i+'\').checked=true"';
-  h+='<div class="qr"><label><input type="checkbox" id="ec'+i+'"> '+(q?esc(q)+(ff?' With Frame':''):'<input id="ex'+i+'" placeholder="অন্য কোয়ালিটি (ঐচ্ছিক)">')+'</label><input id="eb'+i+'" placeholder="Buy (1300 বা 1300-1500)" '+t+'><input id="es'+i+'" placeholder="Sale (1300 বা 1300-1500)" '+t+'><textarea id="ew'+i+'" rows="1" placeholder="⚠ সতর্কতা (ঐচ্ছিক)" oninput="sz(this)" style="grid-column:1/3"></textarea><div style="grid-column:1/3">'+fwb('ew'+i)+'</div>'+(fc&&!pe?'<label style="font-weight:500;color:#60a5fa"><input type="checkbox" id="ef'+i+'"> With Frame (ফ্রেমসহ)</label>':(ff?'<input type="checkbox" id="ef'+i+'" checked style="display:none">':''))+'<label style="font-weight:500;color:#facc15"><input type="checkbox" id="er'+i+'"> RX Stock</label></div>'});return h+'</div>'}
 function editRow(ix){editIx=ix;draw()}
 async function saveEdit(ix){var r=rows[ix],m=v("ed_m").trim();if(!m){alert("Model লিখুন");return}
- var q=v("ed_q").trim();if(document.getElementById("ed_f").checked)q=(q+" With Frame").trim();
- var o=Object.assign({category:v("ed_c"),model:m,quality:q,warn:v("ed_w").trim(),note:v("ed_n").trim(),available:document.getElementById("ed_a").checked},pf("buy",v("ed_b"),r),pf("sale",v("ed_s"),r));
- if("rx" in r||document.getElementById("ed_r").checked)o.rx=document.getElementById("ed_r").checked;
- await api("items?id=eq."+r.id,{method:"PATCH",body:JSON.stringify(o)});
- if(v("ed_c")=="Display"){var og=groups.filter(function(g){return g.models.indexOf(r.model)>-1});
-  if(m!=r.model){for(var i=0;i<og.length;i++)await api("groups?id=eq."+og[i].id,{method:"PATCH",body:JSON.stringify({models:og[i].models.map(function(x){return x==r.model?m:x})})});groups=await api("groups?select=id,models")||[]}
-  await setCompat(m,v("ed_cw"))}
- var cc=v("ed_c"),ql=SINGLE[r.category]?[]:olist(r.category).concat([""]),nw=[],sk=[];
- var have=(await api("items?select=id,quality&model=eq."+encodeURIComponent(m)+"&category=eq."+encodeURIComponent(cc))||[]).map(function(x){return x.quality||""});
- ql.forEach(function(q,i){var ce=document.getElementById("ec"+i);if(!ce||!ce.checked)return;var n=q||v("ex"+i).trim();if(!n)return;var fe=document.getElementById("ef"+i);if(fe&&fe.checked)n+=" With Frame";
-  if(!v("eb"+i).trim()&&!v("es"+i).trim())return;
-  if(have.some(function(h){return nk(h)==nk(n)})){sk.push(n);return}have.push(n);
-  var o2=Object.assign({model:m,category:cc,quality:n,warn:v("ew"+i).trim(),note:"",available:true},pf("buy",v("eb"+i)),pf("sale",v("es"+i)));if(document.getElementById("er"+i).checked)o2.rx=true;nw.push(o2)});
- if(nw.length)await api("items",{method:"POST",body:JSON.stringify(nw)});
- if(sk.length)alert("এগুলো আগে থেকেই আছে, তাই যোগ হয়নি: "+sk.join(", "));
- run()}
+ var o=Object.assign({model:m,quality:v("ed_q").trim()},pf("buy",v("ed_b"),r),pf("sale",v("ed_s"),r));if("rx" in r||document.getElementById("ed_r").checked)o.rx=document.getElementById("ed_r").checked;
+ await api("items?id=eq."+r.id,{method:"PATCH",body:JSON.stringify(o)});run()}
 
 var ukind="All",urows=[],UK=["Mobile","Laptop"];
 async function loadUsed(){var ur=await fetch(U+"/rest/v1/used_items?select=*&order=created_at.desc&limit=500",{headers:H()});if(!ur.ok){document.getElementById("uadd").innerHTML="";document.getElementById("ul").innerHTML='<p class="mu">এই ফিচার চালু করতে update.sql-এর SQL একবার চালাতে হবে।</p>';return}urows=await ur.json();
@@ -245,13 +235,13 @@ async function loadUsed(){var ur=await fetch(U+"/rest/v1/used_items?select=*&ord
 function drawUsed(){var q=v("uq").toLowerCase().trim(),h="";
  document.getElementById("uch").innerHTML=["All"].concat(UK).map(function(c){return'<button class="'+(c==ukind?"on":"")+'" onclick="ukind=\''+c+'\';drawUsed()">'+c+'</button>'}).join("");
  UK.forEach(function(k){if(ukind!="All"&&ukind!=k)return;var t="";
-  urows.forEach(function(r,ix){if(r.kind!=k||(q&&r.model.toLowerCase().indexOf(q)<0))return;
-   t+='<tr><td class="q">'+esc(r.model)+'</td>'+(admin?'<td><input value="'+esc(pd(r,"sale"))+'" onchange="updUsed('+ix+',this.value)"> <button onclick="delUsed('+ix+')">🗑</button></td>':'<td>৳'+esc(pd(r,"sale"))+'</td>')+'</tr>'});
+  urows.forEach(function(r,ix){if(r.kind!=k||(q&&nk(r.model).indexOf(nk(q))<0))return;
+   t+='<tr><td class="q">'+esc(r.model)+'</td>'+(admin?'<td><input value="'+esc(pv(r,"sale"))+'" onchange="updUsed('+ix+',this.value)"> <button onclick="delUsed('+ix+')">🗑</button></td>':'<td>৳'+esc(pv(r,"sale"))+'</td>')+'</tr>'});
   if(t)h+='<div class="card"><h3>Second Hand '+k+'</h3><table><tr><th>Model</th><th>Sale Price</th></tr>'+t+'</table></div>'});
  document.getElementById("ul").innerHTML=h||'<p class="mu">কিছু পাওয়া যায়নি</p>'}
 async function addUsed(){var m=v("um").trim();if(!m){alert("Model লিখুন");return}
  await api("used_items",{method:"POST",body:JSON.stringify(Object.assign({kind:v("uk"),model:m},pf("sale",v("us"))))});loadUsed()}
-async function updUsed(ix,val){var o=pf("sale",val,urows[ix]);Object.assign(urows[ix],o);await api("used_items?id=eq."+urows[ix].id,{method:"PATCH",body:JSON.stringify(o)});drawUsed()}
+async function updUsed(ix,val){var o=pf("sale",val,urows[ix]);Object.assign(urows[ix],o);await api("used_items?id=eq."+urows[ix].id,{method:"PATCH",body:JSON.stringify(o)})}
 async function delUsed(ix){if(!confirm("মুছে ফেলবেন?"))return;await api("used_items?id=eq."+urows[ix].id,{method:"DELETE"});loadUsed()}
 async function setCompat(m,txt){var o=txt.split(",").map(function(x){return x.trim()}).filter(function(x){return x&&x!=m});
  var old=groups.filter(function(g){return g.models.indexOf(m)>-1});

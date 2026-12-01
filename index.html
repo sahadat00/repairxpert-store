@@ -169,7 +169,7 @@ function draw(){
  document.getElementById("auth").innerHTML='<span class="mu">'+(admin?"Admin":"Viewer")+'</span> <button onclick="logout()">Logout</button>'}
 function forms(){
  document.getElementById("addbox").innerHTML=admin?'<div class="card"><h3>নতুন প্রাইস যোগ করুন</h3><div class="row"><select id="nc" onchange="catChg();mhint()"><option>Display</option><option>Back Part</option><option>Middle Part</option><option>Button</option><option>Battery</option></select><input id="nm" placeholder="Model (Samsung A51)" oninput="mhint()"></div><div id="mh" style="color:#facc15;font-size:13px;margin:4px 0"></div><input id="nn" placeholder="Note (ঐচ্ছিক)" style="width:100%;margin-top:6px"><p class="mu">যে কোয়ালিটি আছে শুধু তার Buy/Sale লিখুন, টিক নিজে পড়ে যাবে।</p><div id="qs"></div><div class="row" id="orow"><input id="no" placeholder="নতুন কালার/কোয়ালিটি লিখুন"><button onclick="addOpt()">＋ অপশন যোগ</button></div><div id="cwrap"><input id="ac" placeholder="যে মডেলের ডিসপ্লের সাথে মেলে (ঐচ্ছিক), কমা দিয়ে লিখুন" style="width:100%;margin-top:6px"></div><div class="row"><button class="p" onclick="add()">Add</button><button onclick="togAdd()">Close</button></div></div>':"";document.getElementById("plus").style.display=admin?"block":"none";
- document.getElementById("adm").innerHTML=admin?'<div class="card"><h3>অপশন তালিকা (কালার / কোয়ালিটি)</h3><p class="mu">মুছতে ✕ চাপুন। নতুন যোগ করতে Store-এর ＋ ফর্মে "অপশন যোগ" ব্যবহার করুন।</p><div id="optl"></div></div><div class="card"><h3>Backup / Restore</h3><p class="mu">Backup: সব ডেটা CSV ফাইল হয়ে নামবে। Restore: আগের Backup ফাইল আপলোড করলে যেগুলো নেই সেগুলো ফিরে আসবে, যেগুলো আছে দ্বিগুণ হবে না।</p><div class="row"><button class="p" onclick="backup()">⬇ Backup CSV</button><button onclick="document.getElementById(\'rf\').click()">⬆ Restore CSV</button></div><input id="rf" type="file" accept=".csv" style="display:none" onchange="restore(this)"></div>':"";
+ document.getElementById("adm").innerHTML=admin?'<div class="card"><h3>অপশন তালিকা (কালার / কোয়ালিটি)</h3><p class="mu">মুছতে ✕ চাপুন। নতুন যোগ করতে Store-এর ＋ ফর্মে "অপশন যোগ" ব্যবহার করুন।</p><div id="optl"></div></div><div class="card"><h3>Backup / Restore</h3><p class="mu">Backup: সব ডেটা CSV ফাইল হয়ে নামবে। Restore: আগের Backup ফাইল আপলোড করলে যেগুলো নেই সেগুলো ফিরে আসবে, যেগুলো আছে দ্বিগুণ হবে না।</p><div class="row"><button class="p" onclick="backup()">⬇ Backup CSV</button><button onclick="document.getElementById(\'rf\').click()">⬆ Restore CSV</button></div><input id="rf" type="file" accept=".csv" style="display:none" onchange="restore(this)"></div><div class="card"><h3>নতুন মডেল CSV আপলোড</h3><p class="mu">CSV-তে যে মডেল আগে থেকে অ্যাপে আছে (যেকোনো কোয়ালিটিতে) সেটা বাদ যাবে। আগের কোনো ডেটা বদলাবে না, শুধু নতুন মডেল যোগ হবে। যোগ করার আগে আপনাকে দেখানো হবে।</p><div class="row"><button class="p" onclick="document.getElementById(\'rn\').click()">⬆ নতুন মডেল CSV</button></div><input id="rn" type="file" accept=".csv" style="display:none" onchange="importNew(this)"></div>':"";
  document.getElementById("acc").innerHTML='<div class="card"><h3>🔒 Security — পাসওয়ার্ড বদলান</h3><div class="row"><input id="op" type="password" placeholder="পুরনো পাসওয়ার্ড"></div><div class="row"><input id="np" type="password" placeholder="নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)"><button class="p" onclick="chPw()">Change</button></div></div>';if(admin){qrows();optList()}}
 async function chPw(){var o=v("op"),p=v("np");if(!o){alert("পুরনো পাসওয়ার্ড দিন");return}if(p.length<6){alert("নতুন পাসওয়ার্ড কমপক্ষে ৬ অক্ষর দিন");return}
  var e=await who();var c=await fetch(U+"/auth/v1/token?grant_type=password",{method:"POST",headers:{apikey:K,"Content-Type":"application/json"},body:JSON.stringify({email:e,password:o})});
@@ -222,6 +222,19 @@ async function restore(el){var file=el.files[0];if(!file)return;var rs=parseCSV(
  if(!ad.length){alert("নতুন কিছু পাওয়া যায়নি, সব আগে থেকেই আছে");return}
  for(var i=0;i<ad.length;i+=500)await api("items",{method:"POST",body:JSON.stringify(ad.slice(i,i+500))});
  alert(ad.length+"টা আইটেম ফিরে এসেছে");run()}
+async function importNew(el){var file=el.files[0];if(!file)return;var rs=parseCSV(await file.text());el.value="";
+ var hd=(rs.shift()||[]).map(function(x){return x.trim()});if(hd.indexOf("model")<0||hd.indexOf("category")<0){alert("এটা সঠিক CSV না");return}
+ var ex=await all("items?select=model,category&order=id"),have={};ex.forEach(function(x){have[nk(x.model)+"|"+x.category]=1});
+ var ad=[],sk={},seen={};
+ rs.forEach(function(r){if(r.length<hd.length)return;var o={};hd.forEach(function(k,i){o[k]=r[i]});if(!o.model||!o.model.trim())return;
+  var mk=nk(o.model)+"|"+o.category;if(have[mk]){sk[o.model.trim()]=1;return}
+  var k=mk+"|"+nk(o.quality||"");if(seen[k])return;seen[k]=1;
+  ad.push(Object.assign({model:o.model.trim(),category:o.category,quality:(o.quality||"").trim(),buy:+o.buy||0,sale:+o.sale||0,available:o.available!="false",warn:o.warn||"",note:o.note||""},o.rx=="true"?{rx:true}:{},o.buy_txt?{buy_txt:o.buy_txt}:{},o.sale_txt?{sale_txt:o.sale_txt}:{}))});
+ var sn=Object.keys(sk);
+ if(!ad.length){alert("নতুন মডেল নেই, সব আগে থেকেই আছে ("+sn.length+"টা মডেল)");return}
+ if(!confirm(ad.length+"টা নতুন লাইন যোগ হবে।\nআগে থেকে আছে বলে বাদ: "+sn.length+"টা মডেল"+(sn.length?"\n"+sn.join(", "):"")+"\n\nOK = যোগ করুন"))return;
+ for(var i=0;i<ad.length;i+=500)await api("items",{method:"POST",body:JSON.stringify(ad.slice(i,i+500))});
+ alert(ad.length+"টা নতুন লাইন যোগ হয়েছে");run()}
 async function addOpt(){var n=v("no").trim();if(!n)return;
  await api("options",{method:"POST",body:JSON.stringify({category:v("nc"),name:n})});
  opts=await api("options?select=*&order=pos")||[];document.getElementById("no").value="";qrows();optList()}

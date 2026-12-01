@@ -34,6 +34,7 @@ td input{width:70px;padding:5px}.cw{width:100%;margin:4px 0;font-size:12px}td in
 .rxb{display:inline-block;margin-top:4px;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:600;color:#facc15;background:#facc1522;border:1px solid #facc15}.rxb.off{color:var(--mu);background:none;border-color:var(--bd)}
 </style></head><body><div class="w">
 <header><div class="brand"><img src="logo.png" alt="" onerror="this.style.display='none'"><h1>Repair <span>Xpert</span></h1></div><span id="auth"></span></header>
+<div id="offb"></div>
 <div id="lg"></div>
 <div id="app" style="display:none">
 <div class="chips" id="nav" style="margin-top:10px"></div>
@@ -53,7 +54,7 @@ function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return
 try{rt=localStorage.getItem("rt")}catch(e){}
 function saveRt(){try{rt?localStorage.setItem("rt",rt):localStorage.removeItem("rt")}catch(e){}}
 function H(){var h={apikey:K,"Content-Type":"application/json"};if(tok)h.Authorization="Bearer "+tok;return h}
-async function api(p,o,n){o=o||{};if((o.method||"GET")!="GET"&&p.indexOf("items")==0){midx=null;mcache={}}var r=await fetch(U+"/rest/v1/"+p,{method:o.method||"GET",headers:H(),body:o.body});
+async function api(p,o,n){o=o||{};if((o.method||"GET")!="GET"&&p.indexOf("items")==0){midx=null;mcache={};lastSync=0}var r=await fetch(U+"/rest/v1/"+p,{method:o.method||"GET",headers:H(),body:o.body});
  if(r.status==401&&rt&&!n){await refresh();return api(p,o,1)}
  if(!r.ok){alert("Error "+r.status);return null}
  return r.status==204?[]:r.json().catch(function(){return[]})}
@@ -65,7 +66,7 @@ async function auth(kind){var e=v("em").trim(),p=v("pw");if(!e||p.length<6){aler
  var d=await r.json().catch(function(){return{}});
  if(!r.ok||!d.access_token){alert(r.ok?"ইমেইলে কনফার্মেশন লিংক পাঠানো হয়েছে":(d.msg||d.error_description||"ব্যর্থ হয়েছে"));return}
  tok=d.access_token;rt=d.refresh_token;saveRt();start(true)}
-function logout(){tok=null;rt=null;admin=false;saveRt();gate()}
+function logout(){tok=null;rt=null;admin=false;saveRt();try{localStorage.removeItem("off")}catch(e){}OFF=null;gate()}
 function gate(){document.getElementById("app").style.display="none";document.getElementById("auth").innerHTML="";
  document.getElementById("lg").innerHTML='<div class="card"><h3>Login</h3><p class="mu">Email ও পাসওয়ার্ড দিয়ে ঢুকুন। নতুন হলে Sign up চাপুন।</p><div class="row"><input id="em" type="email" placeholder="Gmail"><input id="pw" type="password" placeholder="Password"></div><div class="row"><button class="p" onclick="auth(\'in\')">Login</button><button onclick="auth(\'up\')">Sign up</button></div></div>'}
 async function who(){var r=await fetch(U+"/auth/v1/user",{headers:H()});var d=await r.json().catch(function(){return{}});return(d.email||"").toLowerCase()}
@@ -79,7 +80,7 @@ async function start(fresh){document.getElementById("lg").innerHTML="";
   if(s&&s[0]&&(s[0].status=="rejected"||s[0].status=="blocked")&&fresh){await api("viewers?email=eq."+encodeURIComponent(me),{method:"PATCH",body:JSON.stringify({status:"pending"})});s=[{status:"pending"}]}
   if(!s||s[0].status!="approved"){wait(s&&s[0]?s[0].status:"pending");return}}
  document.getElementById("app").style.display="block";
- groups=await api("groups?select=id,models")||[];if(admin)opts=await api("options?select=*&order=pos")||[];forms();run();if(admin)people();setView("store")}
+ groups=await api("groups?select=id,models")||[];if(admin)opts=await api("options?select=*&order=pos")||[];forms();run();if(admin)people();setView("store");syncOff()}
 var ppl=[];
 async function rpc(n,b){var go=function(){return fetch(U+"/rest/v1/rpc/"+n,{method:"POST",headers:H(),body:JSON.stringify(b||{})})};var r=await go();if(r.status==401&&rt){await refresh();r=await go()}var d=null;try{d=await r.json()}catch(e){}return{ok:r.ok,d:d}}
 async function people(){var rr=await rpc("admin_users");
@@ -98,6 +99,25 @@ async function delU(i){var x=ppl[i];if(!confirm(x.email+" কে Remove কর�
  people()}
 function search(){clearTimeout(timer);timer=setTimeout(run,250)}
 var midx=null;
+var OFF=null,offline=false,lastSync=0;
+function loadOff(){try{OFF=JSON.parse(localStorage.getItem("off"))}catch(e){OFF=null}}
+async function syncOff(){lastSync=Date.now();try{var it=await all("items?select=*&order=id"),g=await api("groups?select=id,models")||[],us=[];
+ try{var ur=await fetch(U+"/rest/v1/used_items?select=*&order=created_at.desc&limit=1000",{headers:H()});if(ur.ok)us=await ur.json()}catch(e){}
+ OFF={t:Date.now(),items:it,groups:g,used:us};localStorage.setItem("off",JSON.stringify(OFF))}catch(e){}}
+function goOff(){offline=true;admin=false;var d=OFF&&OFF.t?new Date(OFF.t).toLocaleString("bn-BD"):"";
+ document.getElementById("offb").innerHTML='<div class="card" style="border-color:#facc15">📴 অফলাইন মোড — শুধু দেখা যাবে। শেষ আপডেট: '+d+'</div>';nav();runOff()}
+function startOff(){if(!OFF)return false;offline=true;admin=false;document.getElementById("lg").innerHTML="";document.getElementById("app").style.display="block";
+ groups=OFF.groups||[];forms();setView("store");goOff();return true}
+function runOff(){var q=v("q").toLowerCase().replace(/display|back part|middle part|button|battery/g,"").replace(/[(),*"]/g,"").trim(),it=OFF.items||[];
+ var ok=function(r){return cat=="All"||r.category==cat};
+ if(!q){rows=it.filter(ok).sort(function(a,b){return a.model<b.model?-1:a.model>b.model?1:0}).slice(0,60);draw();return}
+ var seen={},sc=[],vs=qvars(q);it.forEach(function(r){if(seen[r.model])return;seen[r.model]=1;var k=rankM(r.model,vs);if(k<9)sc.push([k,r.model])});
+ sc.sort(function(a,b){return a[0]-b[0]||(a[1]<b[1]?-1:1)});var top=sc.slice(0,40).map(function(x){return x[1]}),pos={};top.forEach(function(m,i){pos[m]=i});
+ var M=[];(OFF.groups||[]).forEach(function(g){if(g.models.some(function(m){return pos[m]!=null}))M=M.concat(g.models)});
+ rows=it.filter(function(r){return ok(r)&&(pos[r.model]!=null||(r.category=="Display"&&M.indexOf(r.model)>-1))}).sort(function(a,b){return(pos[a.model]==null?999:pos[a.model])-(pos[b.model]==null?999:pos[b.model])});draw()}
+async function run(){if(offline){runOff();return}
+ try{await runOn();if(Date.now()-lastSync>600000)syncOff()}catch(e){if(OFF)goOff();else alert("ইন্টারনেট নেই")}}
+window.addEventListener("online",function(){if(offline)location.reload()});
 async function getIdx(){if(!midx){var all=[],seen={},off=0;while(1){var d=await api("items?select=model&order=model&limit=1000&offset="+off)||[];d.forEach(function(x){if(!seen[x.model]){seen[x.model]=1;all.push(x.model)}});if(d.length<1000)break;off+=1000}midx=all}return midx}
 function wd(x){return x.toLowerCase().split(/[^a-z0-9\u0980-\u09ff]+/).filter(Boolean)}
 function qvars(q){var t=wd(q),vs=[t];if(t[0]=="sm")vs.push(["samsung"].concat(t.slice(1)));return vs}
@@ -107,7 +127,7 @@ function rankM(m,vs){var nm=nk(m),w=wd(m),best=9;vs.forEach(function(t){var j=t.
  else if(nm.indexOf(j)>-1)r=2;
  else if(t.every(function(x){return nm.indexOf(x)>-1}))r=3;
  if(r<best)best=r});return best}
-async function run(){editIx=-1;
+async function runOn(){editIx=-1;
  var q=v("q").toLowerCase().replace(/display|back part|middle part|button|battery/g,"").replace(/[(),*"]/g,"").trim();
  var cf=cat=="All"?"":"&category=eq."+encodeURIComponent(cat);
  if(!q){rows=await api("items?select=*&order=model,category&limit=60"+cf)||[];draw();return}
@@ -184,7 +204,7 @@ async function add(){var m=v("nm").trim();if(!m){alert("Model লিখুন");
  if(v("nc")=="Display"&&v("ac").trim()){var ex=groups.filter(function(g){return g.models.indexOf(m)>-1})[0],cur=ex?ex.models.filter(function(x){return x!=m}):[];await setCompat(m,cur.concat(v("ac").split(",")).join(","))}
  document.getElementById("q").value=m;document.getElementById("nm").value="";qrows();run()}
 var view="store",pc=0;
-function nav(){var l=[["store","🏠 Store"],["used","📱 Second Hand"]];if(admin){l.push(["approval","👥 Approval"+(pc?" ("+pc+")":"")]);l.push(["admin","⚙ Admin"])}l.push(["sec","🔒 Security"]);
+function nav(){var l=[["store","🏠 Store"],["used","📱 Second Hand"]];if(admin){l.push(["approval","👥 Approval"+(pc?" ("+pc+")":"")]);l.push(["admin","⚙ Admin"])}if(!offline)l.push(["sec","🔒 Security"]);
  document.getElementById("nav").innerHTML=l.map(function(x){return'<button class="'+(x[0]==view?"on":"")+'" onclick="setView(\''+x[0]+'\')">'+x[1]+'</button>'}).join("")}
 function setView(x){view=x;["store","approval","admin","used","sec"].forEach(function(k){document.getElementById("v_"+k).style.display=k==x?"block":"none"});nav();if(x=="used")loadUsed()}
 async function all(p){var out=[],n=0,b;do{b=await api(p+"&limit=1000&offset="+n)||[];out=out.concat(b);n+=1000}while(b.length==1000);return out}
@@ -229,7 +249,7 @@ async function saveEdit(ix){var r=rows[ix],m=v("ed_m").trim();if(!m){alert("Mode
  await api("items?id=eq."+r.id,{method:"PATCH",body:JSON.stringify(o)});run()}
 
 var ukind="All",urows=[],UK=["Mobile","Laptop"];
-async function loadUsed(){var ur=await fetch(U+"/rest/v1/used_items?select=*&order=created_at.desc&limit=500",{headers:H()});if(!ur.ok){document.getElementById("uadd").innerHTML="";document.getElementById("ul").innerHTML='<p class="mu">এই ফিচার চালু করতে update.sql-এর SQL একবার চালাতে হবে।</p>';return}urows=await ur.json();
+async function loadUsed(){if(offline){urows=(OFF&&OFF.used)||[];document.getElementById("uadd").innerHTML="";drawUsed();return}var ur=await fetch(U+"/rest/v1/used_items?select=*&order=created_at.desc&limit=500",{headers:H()});if(!ur.ok){document.getElementById("uadd").innerHTML="";document.getElementById("ul").innerHTML='<p class="mu">এই ফিচার চালু করতে update.sql-এর SQL একবার চালাতে হবে।</p>';return}urows=await ur.json();
  document.getElementById("uadd").innerHTML=admin?'<div class="card"><h3>নতুন সেকেন্ড হ্যান্ড যোগ করুন</h3><div class="row"><select id="uk"><option>Mobile</option><option>Laptop</option></select><input id="um" placeholder="Model (iPhone 11, HP 840 G3)"></div><div class="row"><input id="us" placeholder="Sale Price (1300 বা 1300-1500)"><button class="p" onclick="addUsed()">Add</button></div></div>':"";
  drawUsed()}
 function drawUsed(){var q=v("uq").toLowerCase().trim(),h="";
@@ -251,5 +271,7 @@ async function setCompat(m,txt){var o=txt.split(",").map(function(x){return x.tr
 async function backup(){var d=await all("items?select=*&order=id");
  var c="model,category,quality,buy,sale,available,warn,note,rx,buy_txt,sale_txt\n"+d.map(function(r){return[r.model,r.category,r.quality,r.buy,r.sale,r.available,r.warn,r.note,r.rx?"true":"false",r.buy_txt,r.sale_txt].map(function(x){return'"'+String(x==null?"":x).replace(/"/g,'""')+'"'}).join(",")}).join("\n");
  var a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+c],{type:"text/csv"}));a.download="repairxpert-backup-"+new Date().toISOString().slice(0,10)+".csv";a.click()}
-(async function(){await refresh();tok?start():gate()})();
+(async function(){loadOff();var had=!!rt;try{await refresh()}catch(e){if(had&&startOff())return}
+ if(tok)start();else if(had&&!navigator.onLine&&startOff());else gate()})();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});
 </script></body></html>

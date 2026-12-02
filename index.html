@@ -80,9 +80,10 @@ async function start(fresh){document.getElementById("lg").innerHTML="";
   if(s&&s[0]&&(s[0].status=="rejected"||s[0].status=="blocked")&&fresh){await api("viewers?email=eq."+encodeURIComponent(me),{method:"PATCH",body:JSON.stringify({status:"pending"})});s=[{status:"pending"}]}
   if(!s||s[0].status!="approved"){wait(s&&s[0]?s[0].status:"pending");return}}
  document.getElementById("app").style.display="block";
- groups=await api("groups?select=id,models")||[];if(admin)opts=await api("options?select=*&order=pos")||[];forms();run();if(admin)people();setView("store");syncOff()}
+ groups=await api("groups?select=id,models")||[];if(admin)opts=await api("options?select=*&order=pos")||[];forms();(admin?fixLN():Promise.resolve()).then(run);if(admin)people();setView("store");syncOff()}
 var ppl=[];
 async function rpc(n,b){var go=function(){return fetch(U+"/rest/v1/rpc/"+n,{method:"POST",headers:H(),body:JSON.stringify(b||{})})};var r=await go();if(r.status==401&&rt){await refresh();r=await go()}var d=null;try{d=await r.json()}catch(e){}return{ok:r.ok,d:d}}
+async function fixLN(){try{var h2=H();await fetch(U+"/rest/v1/items?quality=eq.LN",{method:"PATCH",headers:h2,body:JSON.stringify({quality:"London Star"})});await fetch(U+"/rest/v1/options?name=eq.LN",{method:"PATCH",headers:h2,body:JSON.stringify({name:"London Star"})})}catch(e){}}
 async function people(){var rr=await rpc("admin_users");
  if(rr.ok&&Array.isArray(rr.d))ppl=rr.d.map(function(x){return{email:x.uemail,status:x.ustatus,has:x.uhas,confirmed:x.uconfirmed}});
  else ppl=(await api("viewers?select=*&order=created_at.desc")||[]).map(function(x){return{email:x.email,status:x.status,has:true,confirmed:true}});
@@ -131,7 +132,7 @@ function rankM(m,vs){var nm=nk(m),w=wd(m),best=9;vs.forEach(function(t){var j=t.
  else if(nm.indexOf(j)>-1)r=2;
  else if(t.every(function(x){return nm.indexOf(x)>-1}))r=3;
  if(r<best)best=r});return best}
-async function runOn(){editIx=-1;
+async function runOn(){editKey=null;
  var q=v("q").toLowerCase().replace(/display|back part|middle part|button|battery/g,"").replace(/[(),*"]/g,"").trim();
  var cf=cat=="All"?"":"&category=eq."+encodeURIComponent(cat);
  if(!q){rows=await api("items?select=*&order=model,category&limit=60"+cf)||[];draw();return}
@@ -157,10 +158,10 @@ function draw(){
   if(p[1]=="Display"){var oth=g?g.models.filter(function(x){return x!=p[0]}):[];
    if(oth.length)h+='<span class="badge">✔ মেলে: '+oth.map(esc).join(", ")+'</span>';
    if(admin){cm.push(p[0]);h+='<input class="cw" placeholder="মেলে এমন মডেল (ঐচ্ছিক), কমা দিয়ে লিখুন" value="'+esc(oth.join(", "))+'" onchange="setCompat(cm['+(cm.length-1)+'],this.value).then(run)">'}}
+  if(admin&&editKey==k){h+=editPanel(k,by[k])+'</div>';return}
   h+='<table><tr><th>Type / Color</th>'+(showB?'<th>Buy</th>':'')+'<th>Sale</th><th>Status</th></tr>';
   by[k].forEach(function(ix){var r=rows[ix];
-   if(admin&&ix==editIx){h+='<tr><td colspan="4"><div class="row"><input id="ed_m" placeholder="Model" value="'+esc(r.model)+'"><input id="ed_q" placeholder="Type / Color" value="'+esc(r.quality)+'"></div><div class="row"><input id="ed_b" placeholder="Buy" value="'+esc(pv(r,"buy"))+'"><input id="ed_s" placeholder="Sale" value="'+esc(pv(r,"sale"))+'"></div><div class="row"><button class="p" onclick="saveEdit('+ix+')">Save</button><button onclick="editIx=-1;draw()">Cancel</button></div></td></tr>';return}
-   h+='<tr><td class="q">'+esc(r.quality||"—")+(r.note?'<div class="mu">'+esc(r.note)+'</div>':'');
+   h+='<tr><td class="q">'+esc(qn(r.quality)||"—")+(r.note?'<div class="mu">'+esc(r.note)+'</div>':'');
    if(admin)h+='<input class="wd" placeholder="⚠ সতর্কতা/রিকোয়ারমেন্ট" value="'+esc(r.warn)+'" onchange="upd('+ix+',\'warn\',this.value)">';
    else if(r.warn&&!(p[1]!="Display"&&/ফিঙ্গার|finger/i.test(r.warn)))h+='<div class="wr">⚠ '+esc(r.warn)+'</div>';
    h+='</td>';
@@ -183,7 +184,7 @@ async function updP(ix,k,val){var r=rows[ix],o=pf(k,val,r);Object.assign(r,o);aw
 async function upd(ix,f,val,re){var r=rows[ix],o={};o[f]=val;r[f]=val;await api("items?id=eq."+r.id,{method:"PATCH",body:JSON.stringify(o)});if(re)draw()}
 async function del(ix){if(!confirm("মুছে ফেলবেন?"))return;await api("items?id=eq."+rows[ix].id,{method:"DELETE"});run()}
 var QP={Display:["AMOLED","IPS","Original"],Battery:["Original","Copy"],"Back Part":["Black","White","Blue"],"Middle Part":["Black","White","Blue"],Button:["Volume","Power"]},opts=[];
-function olist(c){var l=opts.filter(function(o){return o.category==c}).map(function(o){return o.name});l=(opts.length?l:(QP[c]||[])).slice();if(c=="Battery")["JRT","RT","LN"].forEach(function(x){if(l.indexOf(x)<0)l.push(x)});return l.filter(function(x){return x!="Display with Frame"})}
+function olist(c){var l=opts.filter(function(o){return o.category==c}).map(function(o){return o.name});l=(opts.length?l:(QP[c]||[])).slice();l=l.map(qn).filter(function(x,i,a){return a.indexOf(x)==i});if(c=="Battery")["JRT","RT","London Star"].forEach(function(x){if(l.indexOf(x)<0)l.push(x)});return l.filter(function(x){return x!="Display with Frame"})}
 var SINGLE={"Middle Part":1};
 function qlist(){return SINGLE[v("nc")]?["_"]:olist(v("nc")).concat([""])}
 function togAdd(){var b=document.getElementById("addbox");b.style.display=b.style.display=="none"?"block":"none"}
@@ -219,7 +220,7 @@ function parseCSV(t){var r=[],row=[],f="",q=false;t=t.replace(/^\ufeff/,"");
 async function restore(el){var file=el.files[0];if(!file)return;var rs=parseCSV(await file.text());el.value="";
  var hd=(rs.shift()||[]).map(function(x){return x.trim()});if(hd.indexOf("model")<0||hd.indexOf("category")<0){alert("এটা Backup ফাইল না");return}
  var ex=await all("items?select=model,category,quality&order=id"),seen={};ex.forEach(function(x){seen[[nk(x.model),x.category,nk(x.quality)].join("|")]=1});
- var ad=[];rs.forEach(function(r){if(r.length<hd.length)return;var o={};hd.forEach(function(k,i){o[k]=r[i]});
+ var ad=[];rs.forEach(function(r){if(r.length<hd.length)return;var o={};hd.forEach(function(k,i){o[k]=r[i]});o.quality=qn(o.quality||"");
   var k=[nk(o.model||""),o.category,nk(o.quality||"")].join("|");if(!o.model||seen[k])return;seen[k]=1;
   ad.push(Object.assign({model:o.model,category:o.category,quality:o.quality||"",buy:+o.buy||0,sale:+o.sale||0,available:o.available!="false",warn:o.warn||"",note:o.note||""},o.buy_txt?{buy_txt:o.buy_txt}:{},o.sale_txt?{sale_txt:o.sale_txt}:{}))});
  if(!ad.length){alert("নতুন কিছু পাওয়া যায়নি, সব আগে থেকেই আছে");return}
@@ -231,7 +232,8 @@ async function addOpt(){var n=v("no").trim();if(!n)return;
 function optList(){var h="";cats.slice(1).filter(function(c){return c!="Middle Part"}).forEach(function(c){h+='<div style="margin-top:8px"><b>'+c+'</b><div class="row">'+opts.filter(function(o){return o.category==c}).map(function(o){return'<button onclick="delOpt(\''+o.id+'\')">'+esc(o.name)+' ✕</button>'}).join("")+'</div></div>'});
  var e=document.getElementById("optl");if(e)e.innerHTML=h}
 async function delOpt(id){if(!confirm("এই অপশন মুছবেন? আগে যোগ করা দাম মুছবে না।"))return;await api("options?id=eq."+id,{method:"DELETE"});opts=await api("options?select=*&order=pos")||[];optList();qrows()}
-var cm=[],editIx=-1;
+var cm=[],editKey=null,eg=null;
+function qn(x){return x=="LN"?"London Star":x}
 function pp(x){x=String(x==null?"":x).trim();if(/^\d+(\.\d+)?$/.test(x))return{n:+x,t:null};var m=x.match(/\d+/);return{n:m?+m[0]:0,t:x||null}}
 function pv(r,k){var t=r[k+"_txt"];return t?t:r[k]}
 function pf(k,val,r){var q=pp(val),o={};o[k]=q.n;if(q.t)o[k+"_txt"]=q.t;else if(r&&(k+"_txt") in r)o[k+"_txt"]=null;return o}
@@ -246,10 +248,23 @@ async function findM(m,c){var L=await getModels(c),k=nk(m),names={},ex=null,near
  return{ex:ex,near:near,L:L}}
 async function mhint(){var el=document.getElementById("mh");if(!el)return;var m=v("nm").trim();if(!m){el.textContent="";return}
  var c=v("nc"),f=await findM(m,c);el.textContent=f.ex?'⚠ "'+f.ex+'" ('+c+') আগে থেকেই আছে':(f.near?'❓ মিল আছে: "'+f.near+'" — এটাই কি?':"")}
-function editRow(ix){editIx=ix;draw()}
-async function saveEdit(ix){var r=rows[ix],m=v("ed_m").trim();if(!m){alert("Model লিখুন");return}
- var o=Object.assign({model:m,quality:v("ed_q").trim()},pf("buy",v("ed_b"),r),pf("sale",v("ed_s"),r));
- await api("items?id=eq."+r.id,{method:"PATCH",body:JSON.stringify(o)});run()}
+function editRow(ix){editKey=rows[ix].model+"|"+rows[ix].category;draw()}
+function editPanel(k,idxs){var p=k.split("|"),c=p[1],ex=idxs.map(function(ix){return rows[ix]}),have={};ex.forEach(function(r){have[nk(r.quality)]=1});
+ var cands=olist(c).concat(c=="Display"?["IPS with Frame","AMOLED with Frame"]:[]).filter(function(q,i,a){return !have[nk(q)]&&a.indexOf(q)==i});
+ eg={k:k,c:c,ex:ex,cands:cands};
+ var h='<div class="row"><input id="eg_m" placeholder="Model" value="'+esc(p[0])+'"></div><p class="mu" style="margin:8px 0 2px">আগের কোয়ালিটি বদলান, বা নিচে নতুন কোয়ালিটির দাম বসান</p>';
+ ex.forEach(function(r,j){h+='<div class="qr"><label>'+esc(qn(r.quality)||"(single)")+'</label><input id="eb'+j+'" placeholder="Buy" value="'+esc(pv(r,"buy"))+'"><input id="es'+j+'" placeholder="Sale" value="'+esc(pv(r,"sale"))+'"><input id="ew'+j+'" placeholder="⚠ সতর্কতা (ঐচ্ছিক)" style="grid-column:1/3" value="'+esc(r.warn)+'"></div>'});
+ cands.forEach(function(q,j){h+='<div class="qr"><label>＋ '+esc(q)+' (নতুন)</label><input id="nb'+j+'" placeholder="Buy"><input id="ns'+j+'" placeholder="Sale"></div>'});
+ h+='<div class="qr"><input id="xq" placeholder="অন্য নতুন কোয়ালিটির নাম (ঐচ্ছিক)" style="grid-column:1/3"><input id="xb" placeholder="Buy"><input id="xs" placeholder="Sale"></div>';
+ return h+'<div class="row"><button class="p" onclick="saveGroup()">Save</button><button onclick="editKey=null;draw()">Cancel</button></div>'}
+async function saveGroup(){var g=eg,m=v("eg_m").trim();if(!m){alert("Model লিখুন");return}
+ var add=[],mk=function(q,b,s2){return Object.assign({model:m,category:g.c,quality:q,available:true,warn:"",note:""},pf("buy",b),pf("sale",s2))};
+ g.cands.forEach(function(q,j){var b=v("nb"+j).trim(),s2=v("ns"+j).trim();if(b||s2)add.push(mk(q,b,s2))});
+ var xq=v("xq").trim(),xb=v("xb").trim(),xs=v("xs").trim();
+ if(xq&&(xb||xs)){if(g.ex.some(function(r){return nk(r.quality)==nk(xq)})||add.some(function(r){return nk(r.quality)==nk(xq)})){alert("এই কোয়ালিটি আগে থেকেই আছে");return}add.push(mk(xq,xb,xs))}
+ for(var j=0;j<g.ex.length;j++){var r=g.ex[j];await api("items?id=eq."+r.id,{method:"PATCH",body:JSON.stringify(Object.assign({model:m,warn:v("ew"+j).trim()},pf("buy",v("eb"+j),r),pf("sale",v("es"+j),r)))})}
+ if(add.length)await api("items",{method:"POST",body:JSON.stringify(add)});
+ editKey=null;run()}
 
 var ukind="All",urows=[],UK=["Mobile","Laptop"];
 async function loadUsed(){if(offline){urows=(OFF&&OFF.used)||[];document.getElementById("uadd").innerHTML="";drawUsed();return}var ur=await fetch(U+"/rest/v1/used_items?select=*&order=created_at.desc&limit=500",{headers:H()});if(!ur.ok){document.getElementById("uadd").innerHTML="";document.getElementById("ul").innerHTML='<p class="mu">এই ফিচার চালু করতে update.sql-এর SQL একবার চালাতে হবে।</p>';return}urows=await ur.json();

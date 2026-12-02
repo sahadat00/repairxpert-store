@@ -31,7 +31,6 @@ td input{width:70px;padding:5px}.cw{width:100%;margin:4px 0;font-size:12px}td in
 .av,.na{border-radius:99px;padding:3px 10px;font-size:12px;font-weight:600;white-space:nowrap;border:1px solid;display:inline-block}
 .av{color:#22c55e;background:#22c55e22;border-color:#22c55e}.na{color:#ef4444;background:#ef444422;border-color:#ef4444}
 .qr{border-top:1px solid var(--bd);padding:8px 0;display:grid;grid-template-columns:1fr 1fr;gap:6px}.qr label{grid-column:1/3;font-weight:600}.qr input:not([type=checkbox]){width:100%}.qr input:last-child{grid-column:1/3}.row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.row>*{flex:1 1 90px}
-.rxb{display:inline-block;margin-top:4px;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:600;color:#facc15;background:#facc1522;border:1px solid #facc15}.rxb.off{color:var(--mu);background:none;border-color:var(--bd)}
 </style></head><body><div class="w">
 <header><div class="brand"><img src="logo.png" alt="" onerror="this.style.display='none'"><h1>Repair <span>Xpert</span></h1></div><span id="auth"></span></header>
 <div id="offb"></div>
@@ -155,11 +154,10 @@ function draw(){
    if(admin){cm.push(p[0]);h+='<input class="cw" placeholder="মেলে এমন মডেল (ঐচ্ছিক), কমা দিয়ে লিখুন" value="'+esc(oth.join(", "))+'" onchange="setCompat(cm['+(cm.length-1)+'],this.value).then(run)">'}}
   h+='<table><tr><th>Type / Color</th>'+(showB?'<th>Buy</th>':'')+'<th>Sale</th><th>Status</th></tr>';
   by[k].forEach(function(ix){var r=rows[ix];
-   if(admin&&ix==editIx){h+='<tr><td colspan="4"><div class="row"><input id="ed_m" placeholder="Model" value="'+esc(r.model)+'"><input id="ed_q" placeholder="Type / Color" value="'+esc(r.quality)+'"></div><div class="row"><input id="ed_b" placeholder="Buy" value="'+esc(pv(r,"buy"))+'"><input id="ed_s" placeholder="Sale" value="'+esc(pv(r,"sale"))+'"></div><div class="row"><label style="color:#facc15;flex:1 1 100%"><input type="checkbox" id="ed_r"'+(r.rx?' checked':'')+'> RX Stock</label></div><div class="row"><button class="p" onclick="saveEdit('+ix+')">Save</button><button onclick="editIx=-1;draw()">Cancel</button></div></td></tr>';return}
+   if(admin&&ix==editIx){h+='<tr><td colspan="4"><div class="row"><input id="ed_m" placeholder="Model" value="'+esc(r.model)+'"><input id="ed_q" placeholder="Type / Color" value="'+esc(r.quality)+'"></div><div class="row"><input id="ed_b" placeholder="Buy" value="'+esc(pv(r,"buy"))+'"><input id="ed_s" placeholder="Sale" value="'+esc(pv(r,"sale"))+'"></div><div class="row"><button class="p" onclick="saveEdit('+ix+')">Save</button><button onclick="editIx=-1;draw()">Cancel</button></div></td></tr>';return}
    h+='<tr><td class="q">'+esc(r.quality||"—")+(r.note?'<div class="mu">'+esc(r.note)+'</div>':'');
    if(admin)h+='<input class="wd" placeholder="⚠ সতর্কতা/রিকোয়ারমেন্ট" value="'+esc(r.warn)+'" onchange="upd('+ix+',\'warn\',this.value)">';
    else if(r.warn&&!(p[1]!="Display"&&/ফিঙ্গার|finger/i.test(r.warn)))h+='<div class="wr">⚠ '+esc(r.warn)+'</div>';
-   h+=r.rx?'<div><span class="rxb">RX Stock</span></div>':'';
    h+='</td>';
    if(admin)h+='<td><input value="'+esc(pv(r,"buy"))+'" onchange="updP('+ix+',\'buy\',this.value)"></td><td><input value="'+esc(pv(r,"sale"))+'" onchange="updP('+ix+',\'sale\',this.value)"></td><td><button class="'+(r.available?"av":"na")+'" onclick="upd('+ix+',\'available\','+!r.available+',1)">'+(r.available?"Available":"Not Available")+'</button> <button onclick="del('+ix+')">🗑</button> <button onclick="editRow('+ix+')">✏</button></td>';
    else h+=(showB?'<td>৳'+esc(pv(r,'buy'))+'</td>':'')+'<td>৳'+esc(pv(r,'sale'))+'</td><td><span class="'+(r.available?"av":"na")+'">'+(r.available?"Available":"Not Available")+'</span></td>';
@@ -186,11 +184,11 @@ function qlist(){return SINGLE[v("nc")]?["_"]:olist(v("nc")).concat([""])}
 function togAdd(){var b=document.getElementById("addbox");b.style.display=b.style.display=="none"?"block":"none"}
 function catChg(){document.getElementById("nm").placeholder=v("nc")=="Battery"?"Battery model (BN54)":"Model (Samsung A51)";qrows()}
 function qrows(){var h="";qlist().forEach(function(q,i){var t='oninput="document.getElementById(\'c'+i+'\').checked=true"';
- h+='<div class="qr"><label><input type="checkbox" id="c'+i+'"'+(q=="_"?" checked":"")+'> '+(q=="_"?"Middle Part":q?esc(q):'<input id="x'+i+'" placeholder="অন্য কোয়ালিটি (ঐচ্ছিক)">')+'</label>'+(v("nc")=="Display"&&(q=="AMOLED"||q=="IPS")?'<label style="font-weight:500;color:#38bdf8"><input type="checkbox" id="f'+i+'"> With Frame</label>':'')+'<input id="b'+i+'" placeholder="Buy (1300 বা 1300-1500)" '+t+'><input id="s'+i+'" placeholder="Sale (1300 বা 1300-1500)" '+t+'><input id="w'+i+'" placeholder="⚠ সতর্কতা (ঐচ্ছিক)" style="grid-column:1/3"><label style="font-weight:500;color:#facc15"><input type="checkbox" id="r'+i+'"> RX Stock (আমাদের দোকানে আছে)</label></div>'});
+ h+='<div class="qr"><label><input type="checkbox" id="c'+i+'"'+(q=="_"?" checked":"")+'> '+(q=="_"?"Middle Part":q?esc(q):'<input id="x'+i+'" placeholder="অন্য কোয়ালিটি (ঐচ্ছিক)">')+'</label>'+(v("nc")=="Display"&&(q=="AMOLED"||q=="IPS")?'<label style="font-weight:500;color:#38bdf8"><input type="checkbox" id="f'+i+'"> With Frame</label>':'')+'<input id="b'+i+'" placeholder="Buy (1300 বা 1300-1500)" '+t+'><input id="s'+i+'" placeholder="Sale (1300 বা 1300-1500)" '+t+'><input id="w'+i+'" placeholder="⚠ সতর্কতা (ঐচ্ছিক)" style="grid-column:1/3"></div>'});
  document.getElementById("qs").innerHTML=h;document.getElementById("orow").style.display=SINGLE[v("nc")]?"none":"flex";document.getElementById("cwrap").style.display=v("nc")=="Display"?"block":"none"}
 async function add(){var m=v("nm").trim();if(!m){alert("Model লিখুন");return}
  var o=[];qlist().forEach(function(q,i){if(!document.getElementById("c"+i).checked)return;var n=q=="_"?"":(q||v("x"+i).trim());if(!n&&q!="_")return;var fe=document.getElementById("f"+i);if(fe&&fe.checked)n+=" with Frame";
-  var rxv=document.getElementById("r"+i).checked;o.push(Object.assign({model:m,category:v("nc"),quality:n,warn:v("w"+i).trim(),note:v("nn").trim(),available:true},pf("buy",v("b"+i)),pf("sale",v("s"+i)),rxv?{rx:true}:{}))});
+  o.push(Object.assign({model:m,category:v("nc"),quality:n,warn:v("w"+i).trim(),note:v("nn").trim(),available:true},pf("buy",v("b"+i)),pf("sale",v("s"+i))))});
  if(!o.length){alert("কমপক্ষে একটা কোয়ালিটির দাম দিন");return}
  var cat=v("nc"),f=await findM(m,cat),tgt=null;
  if(f.ex)tgt=f.ex;else if(f.near&&confirm('❓ "'+f.near+'" নামে একটা মডেল আছে। আপনি কি এটাই যোগ করছেন?\n\nOK = হ্যাঁ, "'+f.near+'"-এর সাথে যোগ হবে\nCancel = না, "'+m+'" নতুন মডেল হিসেবে যোগ হবে'))tgt=f.near;
@@ -218,7 +216,7 @@ async function restore(el){var file=el.files[0];if(!file)return;var rs=parseCSV(
  var ex=await all("items?select=model,category,quality&order=id"),seen={};ex.forEach(function(x){seen[[nk(x.model),x.category,nk(x.quality)].join("|")]=1});
  var ad=[];rs.forEach(function(r){if(r.length<hd.length)return;var o={};hd.forEach(function(k,i){o[k]=r[i]});
   var k=[nk(o.model||""),o.category,nk(o.quality||"")].join("|");if(!o.model||seen[k])return;seen[k]=1;
-  ad.push(Object.assign({model:o.model,category:o.category,quality:o.quality||"",buy:+o.buy||0,sale:+o.sale||0,available:o.available!="false",warn:o.warn||"",note:o.note||""},o.rx=="true"?{rx:true}:{},o.buy_txt?{buy_txt:o.buy_txt}:{},o.sale_txt?{sale_txt:o.sale_txt}:{}))});
+  ad.push(Object.assign({model:o.model,category:o.category,quality:o.quality||"",buy:+o.buy||0,sale:+o.sale||0,available:o.available!="false",warn:o.warn||"",note:o.note||""},o.buy_txt?{buy_txt:o.buy_txt}:{},o.sale_txt?{sale_txt:o.sale_txt}:{}))});
  if(!ad.length){alert("নতুন কিছু পাওয়া যায়নি, সব আগে থেকেই আছে");return}
  for(var i=0;i<ad.length;i+=500)await api("items",{method:"POST",body:JSON.stringify(ad.slice(i,i+500))});
  alert(ad.length+"টা আইটেম ফিরে এসেছে");run()}
@@ -245,7 +243,7 @@ async function mhint(){var el=document.getElementById("mh");if(!el)return;var m=
  var c=v("nc"),f=await findM(m,c);el.textContent=f.ex?'⚠ "'+f.ex+'" ('+c+') আগে থেকেই আছে':(f.near?'❓ মিল আছে: "'+f.near+'" — এটাই কি?':"")}
 function editRow(ix){editIx=ix;draw()}
 async function saveEdit(ix){var r=rows[ix],m=v("ed_m").trim();if(!m){alert("Model লিখুন");return}
- var o=Object.assign({model:m,quality:v("ed_q").trim()},pf("buy",v("ed_b"),r),pf("sale",v("ed_s"),r));if("rx" in r||document.getElementById("ed_r").checked)o.rx=document.getElementById("ed_r").checked;
+ var o=Object.assign({model:m,quality:v("ed_q").trim()},pf("buy",v("ed_b"),r),pf("sale",v("ed_s"),r));
  await api("items?id=eq."+r.id,{method:"PATCH",body:JSON.stringify(o)});run()}
 
 var ukind="All",urows=[],UK=["Mobile","Laptop"];
@@ -269,7 +267,7 @@ async function setCompat(m,txt){var o=txt.split(",").map(function(x){return x.tr
  if(o.length)await api("groups",{method:"POST",body:JSON.stringify({models:[m].concat(o)})});
  groups=await api("groups?select=id,models")||[]}
 async function backup(){var d=await all("items?select=*&order=id");
- var c="model,category,quality,buy,sale,available,warn,note,rx,buy_txt,sale_txt\n"+d.map(function(r){return[r.model,r.category,r.quality,r.buy,r.sale,r.available,r.warn,r.note,r.rx?"true":"false",r.buy_txt,r.sale_txt].map(function(x){return'"'+String(x==null?"":x).replace(/"/g,'""')+'"'}).join(",")}).join("\n");
+ var c="model,category,quality,buy,sale,available,warn,note,buy_txt,sale_txt\n"+d.map(function(r){return[r.model,r.category,r.quality,r.buy,r.sale,r.available,r.warn,r.note,r.buy_txt,r.sale_txt].map(function(x){return'"'+String(x==null?"":x).replace(/"/g,'""')+'"'}).join(",")}).join("\n");
  var a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+c],{type:"text/csv"}));a.download="repairxpert-backup-"+new Date().toISOString().slice(0,10)+".csv";a.click()}
 (async function(){loadOff();var had=!!rt;try{await refresh()}catch(e){if(had&&startOff())return}
  if(tok)start();else if(had&&!navigator.onLine&&startOff());else gate()})();

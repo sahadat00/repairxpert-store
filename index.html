@@ -21,7 +21,8 @@ h1{font-size:20px;margin:0}h1 span{color:var(--ac)}
 button,input,select{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:9px 11px}
 button{cursor:pointer}button.p{background:var(--ac);border-color:var(--ac);color:#fff}
 #q{flex:1;min-width:0;margin:0;font-size:16px}
-.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}.chips button{white-space:nowrap;padding:6px 12px;border-radius:99px}.chips .on{background:var(--ac);border-color:var(--ac);color:#fff}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}.chips button{white-space:nowrap;padding:6px 12px;border-radius:99px}.cn{font-size:10px;margin-left:3px;color:#fff;opacity:.85}
+.chips .on{background:var(--ac);border-color:var(--ac);color:#fff}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;margin-top:10px}.card h3{margin:0 0 2px;font-size:16px}
 .mu{color:var(--mu);font-size:13px}
 .badge{display:inline-block;background:#22c55e22;color:#22c55e;border-radius:99px;padding:2px 9px;font-size:12px;margin:4px 0}
@@ -37,7 +38,7 @@ td input{width:70px;padding:5px}.cw{width:100%;margin:4px 0;font-size:12px}td in
 <div id="lg"></div>
 <div id="app" style="display:none">
 <div class="chips" id="nav" style="margin-top:10px"></div>
-<div id="v_store"><div style="display:flex;gap:8px;margin:12px 0 8px"><input id="q" placeholder="Search: Samsung A51, BN54 ..." oninput="search()"><button id="plus" class="p" style="display:none;font-size:22px;line-height:1;padding:6px 15px" onclick="togAdd()">＋</button></div><div id="addbox" style="display:none"></div><div class="chips" id="cats"></div><div id="res"></div></div>
+<div id="v_store"><div style="display:flex;gap:8px;margin:12px 0 8px"><input id="q" placeholder="Search: Samsung A51, BN54 ..." oninput="search()"><button id="plus" class="p" style="display:none;font-size:22px;line-height:1;padding:6px 15px" onclick="togAdd()">＋</button></div><div id="addbox" style="display:none"></div><div class="chips" id="cats"></div><div id="ctot" style="text-align:right;font-size:12px;color:#fff;margin:2px 4px 6px"></div><div id="res"></div></div>
 <div id="v_approval" style="display:none"><div id="ppl"></div></div>
 <div id="v_admin" style="display:none"><div id="adm"></div></div>
 <div id="v_used" style="display:none"><div id="uadd"></div><div style="margin:12px 0 8px"><input id="uq" placeholder="Search: iPhone 11, HP ..." oninput="drawUsed()" style="width:100%;font-size:16px"></div><div class="chips" id="uch"></div><div id="ul"></div></div>
@@ -107,7 +108,8 @@ function goOff(){offline=true;admin=false;var d=OFF&&OFF.t?new Date(OFF.t).toLoc
  document.getElementById("offb").innerHTML='<div class="card" style="border-color:#facc15">📴 অফলাইন মোড — শুধু দেখা যাবে। শেষ আপডেট: '+d+'</div>';nav();runOff()}
 function startOff(){if(!OFF)return false;offline=true;admin=false;document.getElementById("lg").innerHTML="";document.getElementById("app").style.display="block";
  groups=OFF.groups||[];forms();setView("store");goOff();return true}
-function runOff(){var q=v("q").toLowerCase().replace(/display|back part|middle part|button|battery/g,"").replace(/[(),*"]/g,"").trim(),it=OFF.items||[];
+function runOff(){var cm0={},all0={};(OFF.items||[]).forEach(function(r){all0[r.model]=1;(cm0[r.category]=cm0[r.category]||{})[r.model]=1});ccnt={All:Object.keys(all0).length};cats.forEach(function(c){if(c!="All")ccnt[c]=Object.keys(cm0[c]||{}).length});
+ var q=v("q").toLowerCase().replace(/display|back part|middle part|button|battery/g,"").replace(/[(),*"]/g,"").trim(),it=OFF.items||[];
  var ok=function(r){return cat=="All"||r.category==cat};
  if(!q){rows=it.filter(ok).sort(function(a,b){return a.model<b.model?-1:a.model>b.model?1:0}).slice(0,60);draw();return}
  var seen={},sc=[],vs=qvars(q);it.forEach(function(r){if(seen[r.model])return;seen[r.model]=1;var k=rankM(r.model,vs);if(k<9)sc.push([k,r.model])});
@@ -115,9 +117,12 @@ function runOff(){var q=v("q").toLowerCase().replace(/display|back part|middle p
  var M=[];(OFF.groups||[]).forEach(function(g){if(g.models.some(function(m){return pos[m]!=null}))M=M.concat(g.models)});
  rows=it.filter(function(r){return ok(r)&&(pos[r.model]!=null||(r.category=="Display"&&M.indexOf(r.model)>-1))}).sort(function(a,b){return(pos[a.model]==null?999:pos[a.model])-(pos[b.model]==null?999:pos[b.model])});draw()}
 async function run(){if(offline){runOff();return}
- try{await runOn();if(Date.now()-lastSync>600000)syncOff()}catch(e){if(OFF)goOff();else alert("ইন্টারনেট নেই")}}
+ try{await runOn();await getIdx();drawCats();if(Date.now()-lastSync>600000)syncOff()}catch(e){if(OFF)goOff();else alert("ইন্টারনেট নেই")}}
 window.addEventListener("online",function(){if(offline)location.reload()});
-async function getIdx(){if(!midx){var all=[],seen={},off=0;while(1){var d=await api("items?select=model&order=model&limit=1000&offset="+off)||[];d.forEach(function(x){if(!seen[x.model]){seen[x.model]=1;all.push(x.model)}});if(d.length<1000)break;off+=1000}midx=all}return midx}
+var ccnt=null;
+function drawCats(){document.getElementById("cats").innerHTML=catHtml();document.getElementById("ctot").textContent=ccnt&&ccnt[cat]!=null?(cat=="All"?"মোট মডেল: ":cat+" মডেল: ")+ccnt[cat]:""}
+function catHtml(){return cats.map(function(c){return'<button class="'+(c==cat?"on":"")+'" onclick="sel(\''+c+'\')">'+c+'</button>'}).join("")}
+async function getIdx(){if(!midx){var all=[],seen={},cm={},off=0;while(1){var d=await api("items?select=model,category&order=model&limit=1000&offset="+off)||[];d.forEach(function(x){if(!seen[x.model]){seen[x.model]=1;all.push(x.model)}(cm[x.category]=cm[x.category]||{})[x.model]=1});if(d.length<1000)break;off+=1000}midx=all;ccnt={All:all.length};Object.keys(cm).forEach(function(c){ccnt[c]=Object.keys(cm[c]).length});cats.forEach(function(c){if(ccnt[c]==null)ccnt[c]=0})}return midx}
 function wd(x){return x.toLowerCase().split(/[^a-z0-9\u0980-\u09ff]+/).filter(Boolean)}
 function qvars(q){var t=wd(q),vs=[t];if(t[0]=="sm")vs.push(["samsung"].concat(t.slice(1)));return vs}
 function rankM(m,vs){var nm=nk(m),w=wd(m),best=9;vs.forEach(function(t){var j=t.join("");if(!j)return;var r=9;
@@ -163,7 +168,7 @@ function draw(){
    else h+=(showB?'<td>৳'+esc(pv(r,'buy'))+'</td>':'')+'<td>৳'+esc(pv(r,'sale'))+'</td><td><span class="'+(r.available?"av":"na")+'">'+(r.available?"Available":"Not Available")+'</span></td>';
    h+='</tr>'});h+='</table></div>'});
  document.getElementById("res").innerHTML=h||'<p class="mu">কিছু পাওয়া যায়নি</p>';
- document.getElementById("cats").innerHTML=cats.map(function(c){return'<button class="'+(c==cat?"on":"")+'" onclick="sel(\''+c+'\')">'+c+'</button>'}).join("");
+ drawCats();
  document.getElementById("auth").innerHTML='<span class="mu">'+(admin?"Admin":"Viewer")+'</span> <button onclick="logout()">Logout</button>'}
 function forms(){
  document.getElementById("addbox").innerHTML=admin?'<div class="card"><h3>নতুন প্রাইস যোগ করুন</h3><div class="row"><select id="nc" onchange="catChg();mhint()"><option>Display</option><option>Back Part</option><option>Middle Part</option><option>Button</option><option>Battery</option></select><input id="nm" placeholder="Model (Samsung A51)" oninput="mhint()"></div><div id="mh" style="color:#facc15;font-size:13px;margin:4px 0"></div><input id="nn" placeholder="Note (ঐচ্ছিক)" style="width:100%;margin-top:6px"><p class="mu">যে কোয়ালিটি আছে শুধু তার Buy/Sale লিখুন, টিক নিজে পড়ে যাবে।</p><div id="qs"></div><div class="row" id="orow"><input id="no" placeholder="নতুন কালার/কোয়ালিটি লিখুন"><button onclick="addOpt()">＋ অপশন যোগ</button></div><div id="cwrap"><input id="ac" placeholder="যে মডেলের ডিসপ্লের সাথে মেলে (ঐচ্ছিক), কমা দিয়ে লিখুন" style="width:100%;margin-top:6px"></div><div class="row"><button class="p" onclick="add()">Add</button><button onclick="togAdd()">Close</button></div></div>':"";document.getElementById("plus").style.display=admin?"block":"none";

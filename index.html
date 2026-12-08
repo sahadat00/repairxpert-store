@@ -261,16 +261,16 @@ async function addInv(){var mob=v("i_mob").trim(),mod=v("i_mod").trim();if(!mob&
  await api("invoices",{method:"POST",body:JSON.stringify({sno:n,ym:ym,d:d,mobile:mob,model:mod,problem:v("i_pro").trim(),bill:+v("i_bil").replace(/[^\d.]/g,"")||0})});
  iym=ym;loadInv()}
 function printInv(i){var r=irows[i],e=document.getElementById("prn"),A="-webkit-print-color-adjust:exact;print-color-adjust:exact;";
- var row=function(a,b){return b?'<div style="display:flex;gap:10px;padding:10px 14px;border-bottom:1px dashed #bbb"><span style="width:84px;color:#777;font-size:13px">'+a+'</span><b style="flex:1;font-size:16px">'+esc(b)+'</b></div>':''};
- var bar=function(m){return'<div style="display:flex;align-items:center;gap:5px;margin:'+m+';'+A+'"><i style="display:block;width:110px;height:7px;background:#d90f0f;transform:skewX(-35deg)"></i><i style="display:block;flex:1;height:7px;background:#000;transform:skewX(-35deg)"></i><i style="display:block;width:14px;height:7px;background:#d90f0f;transform:skewX(-35deg)"></i></div>'};
- e.innerHTML='<div style="font-family:Arial,sans-serif;color:#000;background:#fff;max-width:560px;margin:0 auto;padding:12px;'+A+'">'
- +'<div style="display:flex;align-items:center;gap:14px"><img src="logo.png" alt="" style="height:70px;width:70px;object-fit:contain"><div><div style="font-size:30px;line-height:1;font-weight:800;font-style:italic"><span style="color:#d90f0f">Repair</span>Xpert</div><div style="font-size:11px;letter-spacing:3px;color:#555;margin-top:7px">MOBILE REPAIR &amp; SERVICE</div></div></div>'
- +bar("14px 0 12px")
- +'<div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:12px"><div><div style="font-size:11px;letter-spacing:3px;color:#777">INVOICE</div><div style="font-size:30px;font-weight:800;color:#d90f0f;line-height:1.1">#'+r.sno+'</div></div><div style="text-align:right"><div style="font-size:11px;letter-spacing:3px;color:#777">DATE</div><div style="font-size:18px;font-weight:700">'+fmtD(r.d)+'</div></div></div>'
- +'<div style="border:1.5px solid #000;border-radius:10px;overflow:hidden">'+row("মোবাইল",r.mobile)+row("মডেল",r.model)+row("সমস্যা",r.problem)+'</div>'
- +'<div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px;border:2px solid #000;border-left:12px solid #d90f0f;border-radius:6px;padding:10px 14px;'+A+'"><span style="font-size:16px;font-weight:700">মোট বিল</span><span style="font-size:30px;font-weight:800">৳'+esc(r.bill)+'</span></div>'
- +'<div style="display:flex;gap:30px;margin-top:46px"><div style="flex:1;border-top:1px dashed #000;text-align:center;font-size:12px;color:#555;padding-top:5px">কাস্টমারের স্বাক্ষর</div><div style="flex:1;border-top:1px dashed #000;text-align:center;font-size:12px;color:#555;padding-top:5px">দোকানের স্বাক্ষর</div></div>'
- +bar("22px 0 8px")+'<div style="text-align:center;font-size:13px;color:#555">ধন্যবাদ, আবার আসবেন</div></div>';
+ var lb=function(t){return'<div style="font-size:11px;letter-spacing:2.5px;color:#888;margin-bottom:6px">'+t+'</div>'};
+ var dev=(r.mobile+" "+r.model).trim();
+ e.innerHTML='<div style="font-family:Arial,sans-serif;color:#111;background:#fff;max-width:560px;margin:0 auto;padding:18px 16px;'+A+'">'
+ +'<div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><div style="display:flex;align-items:center;gap:12px"><img src="logo.png" alt="" style="height:58px;width:58px;object-fit:contain"><div><div style="font-size:26px;line-height:1;font-weight:800;font-style:italic"><span style="color:#d90f0f">Repair</span>Xpert</div><div style="font-size:10px;letter-spacing:2.5px;color:#777;margin-top:6px">MOBILE REPAIR &amp; SERVICE</div></div></div>'
+ +'<div style="text-align:right"><div style="font-size:11px;letter-spacing:3px;color:#888">INVOICE</div><div style="font-size:16px;font-weight:700;margin-top:4px">'+fmtD(r.d)+'</div></div></div>'
+ +'<div style="position:relative;border-top:1px solid #ddd;margin:18px 0 26px"><i style="position:absolute;left:0;top:-2px;width:70px;height:3px;background:#d90f0f;'+A+'"></i></div>'
+ +(dev?'<div style="margin-bottom:22px">'+lb("DEVICE")+'<div style="font-size:26px;font-weight:800;line-height:1.2">'+esc(dev)+'</div></div>':'')
+ +(r.problem?'<div style="margin-bottom:26px">'+lb("PROBLEM")+'<div style="font-size:17px;line-height:1.5">'+esc(r.problem)+'</div></div>':'')
+ +'<div style="display:flex;justify-content:space-between;align-items:center;background:#f2f2f2;border-radius:14px;padding:18px 20px;'+A+'"><span style="font-size:15px;color:#444;font-weight:600">মোট বিল</span><span style="font-size:36px;font-weight:800;letter-spacing:-.5px"><span style="color:#d90f0f;font-size:28px;margin-right:2px">৳</span>'+esc(r.bill)+'</span></div>'
+ +'<div style="text-align:center;margin-top:30px"><i style="display:inline-block;width:40px;height:3px;background:#d90f0f;'+A+'"></i><div style="font-size:13px;color:#666;margin-top:10px">ধন্যবাদ, আবার আসবেন</div></div></div>';
  document.body.classList.add("printing");var done=function(){document.body.classList.remove("printing");e.innerHTML=""};window.onafterprint=done;
  var im=e.querySelector("img"),fired=false;var go=function(){if(fired)return;fired=true;window.print();setTimeout(done,1500)};
  if(im&&!im.complete){im.onload=go;im.onerror=go;setTimeout(go,800)}else go()}

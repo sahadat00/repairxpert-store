@@ -24,6 +24,7 @@ button{cursor:pointer}button.p{background:var(--ac);border-color:var(--ac);color
 .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}.chips button{white-space:nowrap;padding:6px 12px;border-radius:99px}.cn{font-size:10px;margin-left:3px;color:#fff;opacity:.85}
 #prn{display:none}
 @media print{body.printing>*:not(#prn){display:none!important}body.printing #prn{display:block!important}@page{margin:8mm}body.printing{background:#fff!important}}
+.hd button{font-size:16px;font-weight:700;padding:9px 20px}
 .chips .on{background:var(--ac);border-color:var(--ac);color:#fff}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;margin-top:10px}.card h3{margin:0 0 2px;font-size:16px}
 .mu{color:var(--mu);font-size:13px}
@@ -39,7 +40,7 @@ td input{width:70px;padding:5px}.cw{width:100%;margin:4px 0;font-size:12px}td in
 <div id="offb"></div>
 <div id="lg"></div>
 <div id="app" style="display:none">
-<div class="chips" id="nav" style="margin-top:10px"></div>
+<div id="nav" style="margin-top:10px"></div>
 <div id="v_store"><div style="display:flex;gap:8px;margin:12px 0 8px"><input id="q" placeholder="Search: Samsung A51, BN54 ..." oninput="search()"><button id="plus" class="p" style="display:none;font-size:22px;line-height:1;padding:6px 15px" onclick="togAdd()">＋</button></div><div id="addbox" style="display:none"></div><div class="chips" id="cats"></div><div id="ctot" style="text-align:right;font-size:12px;color:#fff;margin:2px 4px 6px"></div><div id="res"></div></div>
 <div id="v_approval" style="display:none"><div id="ppl"></div></div>
 <div id="v_admin" style="display:none"><div id="adm"></div></div>
@@ -211,8 +212,11 @@ async function add(){var m=v("nm").trim();if(!m){alert("Model লিখুন");
  if(v("nc")=="Display"&&v("ac").trim()){var ex=groups.filter(function(g){return g.models.indexOf(m)>-1})[0],cur=ex?ex.models.filter(function(x){return x!=m}):[];await setCompat(m,cur.concat(v("ac").split(",")).join(","))}
  document.getElementById("q").value=m;document.getElementById("nm").value="";qrows();run()}
 var view="store",pc=0;
-function nav(){var l=[["store","🏠 Store"]];if(admin)l.push(["inv","🧾 Invoice"]);l.push(["used","📱 Second Hand"]);if(admin){l.push(["approval","👥 Approval"+(pc?" ("+pc+")":"")]);l.push(["admin","⚙ Admin"])}if(!offline)l.push(["sec","🔒 Security"]);
- document.getElementById("nav").innerHTML=l.map(function(x){return'<button class="'+(x[0]==view?"on":"")+'" onclick="setView(\''+x[0]+'\')">'+x[1]+'</button>'}).join("")}
+function nav(){var head=view=="inv"?"inv":"store",hs=[["store","🏠 Store"]];if(admin)hs.push(["inv","🧾 Invoice"]);
+ var sub=[["store","📦 Parts"],["used","📱 Second Hand"]];if(admin){sub.push(["approval","👥 Approval"+(pc?" ("+pc+")":"")]);sub.push(["admin","⚙ Admin"])}if(!offline)sub.push(["sec","🔒 Security"]);
+ var bt=function(x,on){return'<button class="'+(on?"on":"")+'" onclick="setView(\''+x[0]+'\')">'+x[1]+'</button>'};
+ document.getElementById("nav").innerHTML=(admin?'<div class="chips hd">'+hs.map(function(x){return bt(x,x[0]==head)}).join("")+'</div>':"")
+  +(head=="store"?'<div class="chips" style="margin-top:6px">'+sub.map(function(x){return bt(x,x[0]==view)}).join("")+'</div>':"")}
 function setView(x){view=x;["store","approval","admin","inv","used","sec"].forEach(function(k){document.getElementById("v_"+k).style.display=k==x?"block":"none"});nav();if(x=="used")loadUsed();if(x=="inv")loadInv()}
 async function all(p){var out=[],n=0,b;do{b=await api(p+"&limit=1000&offset="+n)||[];out=out.concat(b);n+=1000}while(b.length==1000);return out}
 function parseCSV(t){var r=[],row=[],f="",q=false;t=t.replace(/^\ufeff/,"");
@@ -256,13 +260,17 @@ async function addInv(){var mob=v("i_mob").trim(),mod=v("i_mod").trim();if(!mob&
  if(!r.ok){alert("Error "+r.status);return}var m=await r.json(),n=(m[0]?m[0].sno:0)+1;
  await api("invoices",{method:"POST",body:JSON.stringify({sno:n,ym:ym,d:d,mobile:mob,model:mod,problem:v("i_pro").trim(),bill:+v("i_bil").replace(/[^\d.]/g,"")||0})});
  iym=ym;loadInv()}
-function printInv(i){var r=irows[i],e=document.getElementById("prn");
- var row=function(a,b){return b?'<tr><td style="padding:6px 0;color:#555;width:34%">'+a+'</td><td style="padding:6px 0;font-weight:600">'+esc(b)+'</td></tr>':''};
- e.innerHTML='<div style="font-family:Arial,sans-serif;color:#000;background:#fff;max-width:560px;margin:0 auto;padding:12px"><div style="text-align:center;border-bottom:2px solid #000;padding-bottom:10px"><img src="logo.png" alt="" style="height:64px"><div style="font-size:22px;font-weight:700;margin-top:4px">Repair Xpert</div></div>'
- +'<div style="display:flex;justify-content:space-between;margin:12px 0;font-size:15px"><b>Invoice #'+r.sno+'</b><span>তারিখ: '+fmtD(r.d)+'</span></div>'
- +'<table style="width:100%;border-collapse:collapse;font-size:15px">'+row("মোবাইল",r.mobile)+row("মডেল",r.model)+row("সমস্যা",r.problem)+'</table>'
- +'<div style="border-top:2px solid #000;margin-top:12px;padding-top:10px;display:flex;justify-content:space-between;font-size:20px;font-weight:700"><span>মোট বিল</span><span>৳'+esc(r.bill)+'</span></div>'
- +'<div style="text-align:center;margin-top:18px;font-size:13px;color:#555">ধন্যবাদ, আবার আসবেন</div></div>';
+function printInv(i){var r=irows[i],e=document.getElementById("prn"),A="-webkit-print-color-adjust:exact;print-color-adjust:exact;";
+ var row=function(a,b){return b?'<div style="display:flex;gap:10px;padding:10px 14px;border-bottom:1px dashed #bbb"><span style="width:84px;color:#777;font-size:13px">'+a+'</span><b style="flex:1;font-size:16px">'+esc(b)+'</b></div>':''};
+ var bar=function(m){return'<div style="display:flex;align-items:center;gap:5px;margin:'+m+';'+A+'"><i style="display:block;width:110px;height:7px;background:#d90f0f;transform:skewX(-35deg)"></i><i style="display:block;flex:1;height:7px;background:#000;transform:skewX(-35deg)"></i><i style="display:block;width:14px;height:7px;background:#d90f0f;transform:skewX(-35deg)"></i></div>'};
+ e.innerHTML='<div style="font-family:Arial,sans-serif;color:#000;background:#fff;max-width:560px;margin:0 auto;padding:12px;'+A+'">'
+ +'<div style="display:flex;align-items:center;gap:14px"><img src="logo.png" alt="" style="height:70px;width:70px;object-fit:contain"><div><div style="font-size:30px;line-height:1;font-weight:800;font-style:italic"><span style="color:#d90f0f">Repair</span>Xpert</div><div style="font-size:11px;letter-spacing:3px;color:#555;margin-top:7px">MOBILE REPAIR &amp; SERVICE</div></div></div>'
+ +bar("14px 0 12px")
+ +'<div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:12px"><div><div style="font-size:11px;letter-spacing:3px;color:#777">INVOICE</div><div style="font-size:30px;font-weight:800;color:#d90f0f;line-height:1.1">#'+r.sno+'</div></div><div style="text-align:right"><div style="font-size:11px;letter-spacing:3px;color:#777">DATE</div><div style="font-size:18px;font-weight:700">'+fmtD(r.d)+'</div></div></div>'
+ +'<div style="border:1.5px solid #000;border-radius:10px;overflow:hidden">'+row("মোবাইল",r.mobile)+row("মডেল",r.model)+row("সমস্যা",r.problem)+'</div>'
+ +'<div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px;border:2px solid #000;border-left:12px solid #d90f0f;border-radius:6px;padding:10px 14px;'+A+'"><span style="font-size:16px;font-weight:700">মোট বিল</span><span style="font-size:30px;font-weight:800">৳'+esc(r.bill)+'</span></div>'
+ +'<div style="display:flex;gap:30px;margin-top:46px"><div style="flex:1;border-top:1px dashed #000;text-align:center;font-size:12px;color:#555;padding-top:5px">কাস্টমারের স্বাক্ষর</div><div style="flex:1;border-top:1px dashed #000;text-align:center;font-size:12px;color:#555;padding-top:5px">দোকানের স্বাক্ষর</div></div>'
+ +bar("22px 0 8px")+'<div style="text-align:center;font-size:13px;color:#555">ধন্যবাদ, আবার আসবেন</div></div>';
  document.body.classList.add("printing");var done=function(){document.body.classList.remove("printing");e.innerHTML=""};window.onafterprint=done;
  var im=e.querySelector("img"),fired=false;var go=function(){if(fired)return;fired=true;window.print();setTimeout(done,1500)};
  if(im&&!im.complete){im.onload=go;im.onerror=go;setTimeout(go,800)}else go()}

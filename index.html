@@ -257,7 +257,7 @@ var irows=[],iym="",iedit=null;
 function today(){var d=new Date();return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
 function fmtD(x){var p=String(x).split("-");return p[2]+"/"+p[1]+"/"+p[0]}
 var CFG={};try{CFG=JSON.parse(localStorage.getItem("rcfg"))||{}}catch(e){}
-var SHOP_ADDR=CFG.addr||"",SHOP_PHONE=CFG.phone||"",SHOP_LINK=CFG.link||"",SHOP_TYPE=CFG.type||"bar"; // Invoice ট্যাবের ⚙ Receipt Settings থেকে বদলানো যায়
+var SHOP_ADDR=CFG.addr||"Shop no 465 (4th floor), Singapore Bangkok Market, Agrabad, Chattogram",SHOP_PHONE=CFG.phone||"01791029984",SHOP_LINK=CFG.link||"",SHOP_TYPE=CFG.type||"bar"; // Invoice ট্যাবের ⚙ Receipt Settings থেকে বদলানো যায়
 var iq="",itm=null,ilines=[{n:"",p:""}],elines=[];
 async function ifetch(u){var go=function(){return fetch(u,{headers:H()})};var r=await go();if(r.status==401&&rt){await refresh();r=await go()}return r}
 function invUrl(){var q=iq.trim().replace(/[,()*"%]/g,""),b=U+"/rest/v1/invoices?select=*&limit=500",m;
@@ -289,7 +289,7 @@ async function loadInv(){iym=iym||today().slice(0,7);iedit=null;
  if(!ir.ok){document.getElementById("iadd").innerHTML="";document.getElementById("ihead").innerHTML="";document.getElementById("il").innerHTML='<p class="mu">Invoice চালু করতে update.sql-এর SQL একবার চালাতে হবে।</p>';return}
  irows=await ir.json();ilines=[{n:"",p:""}];
  document.getElementById("iadd").innerHTML='<div class="card"><h3>New Invoice</h3><p class="mu">📅 Date: '+fmtD(today())+' (auto) · Serial number is automatic</p><div class="row"><input id="i_nm" placeholder="Customer Name"><input id="i_mod" placeholder="Model (Samsung A35)"></div><div id="ilines"></div><div class="row"><button class="p" onclick="addInv()" style="flex:1 1 100%">Add Invoice</button></div></div>'
- +'<details class="card"><summary style="cursor:pointer;font-weight:600">⚙ Receipt Settings</summary><p class="mu">Printed on every receipt. The QR code opens your page link. (Saved on this phone)</p><input id="c_link" placeholder="Page link (https://facebook.com/yourpage)" value="'+esc(SHOP_LINK)+'" style="width:100%;margin-top:6px"><input id="c_addr" placeholder="Address (optional)" value="'+esc(SHOP_ADDR)+'" style="width:100%;margin-top:6px"><input id="c_phone" placeholder="Phone (optional)" value="'+esc(SHOP_PHONE)+'" style="width:100%;margin-top:6px"><select id="c_type" style="width:100%;margin-top:6px"><option value="bar"'+(SHOP_TYPE!="qr"?" selected":"")+'>Long barcode (thin &amp; wide)</option><option value="qr"'+(SHOP_TYPE=="qr"?" selected":"")+'>QR code (square, best for phone camera)</option></select><div class="row"><button class="p" onclick="saveCfg()">Save</button></div></details>';
+ +'<details class="card"><summary style="cursor:pointer;font-weight:600">⚙ Receipt Settings</summary><p class="mu">Printed on every receipt. The QR code opens your page link. (Saved on this phone)</p><input id="c_link" placeholder="Page link (https://facebook.com/yourpage)" value="'+esc(SHOP_LINK)+'" style="width:100%;margin-top:6px"><input id="c_addr" placeholder="Address (optional)" value="'+esc(SHOP_ADDR)+'" style="width:100%;margin-top:6px"><input id="c_phone" placeholder="Phone (optional)" value="'+esc(SHOP_PHONE)+'" style="width:100%;margin-top:6px"><select id="c_type" style="width:100%;margin-top:6px"><option value="bar"'+(SHOP_TYPE!="qr"?" selected":"")+'>Long barcode (thin &amp; wide)</option><option value="qr"'+(SHOP_TYPE=="qr"?" selected":"")+'>QR code (wide &amp; short, phone camera)</option></select><div class="row"><button class="p" onclick="saveCfg()">Save</button></div></details>';
  lineBox("i");
  document.getElementById("ihead").innerHTML='<div class="row" style="margin-top:12px"><input id="isq" placeholder="🔍 Search name, model, problem, year (2025) or date" value="'+esc(iq)+'" oninput="iq=this.value;clearTimeout(itm);itm=setTimeout(searchInv,300)" style="font-size:16px"></div><div class="row" style="align-items:center"><input type="month" id="im" value="'+iym+'" onchange="iym=this.value||iym;iq=\'\';document.getElementById(\'isq\').value=\'\';searchInv()"><span class="mu" id="istat"></span></div>';
  drawInv()}
@@ -320,27 +320,27 @@ function c128Svg(t){var vals=[104],sum=104,i,c,d="";t=String(t).replace(/[^\x20-
  var m="";vals.forEach(function(x){m+=C128[x]});var x0=10,n=m.length,r="";
  for(i=0;i<n;i++)if(m[i]=="1"){var j=i;while(m[j+1]=="1")j++;r+='<rect x="'+(x0+i)+'" y="0" width="'+(j-i+1)+'" height="40"/>';i=j}
  return'<svg viewBox="0 0 '+(n+2*x0)+' 40" preserveAspectRatio="none" shape-rendering="crispEdges" style="width:100%;height:14mm;display:block" fill="#000"><rect x="0" width="'+(n+2*x0)+'" height="40" fill="#fff"/>'+r+'</svg>'}
-function qrSvg(t){try{var q=qrcode(0,"M");q.addData(t);q.make();var n=q.getModuleCount(),d="",r,c;for(r=0;r<n;r++)for(c=0;c<n;c++)if(q.isDark(r,c))d+="M"+(c+2)+","+(r+2)+"h1v1h-1z";
- return'<svg viewBox="0 0 '+(n+4)+' '+(n+4)+'" shape-rendering="crispEdges" style="width:30mm;height:30mm;display:block;margin:0 auto"><rect width="100%" height="100%" fill="#fff"/><path d="'+d+'" fill="#000"/></svg>'}catch(e){return""}}
+function qrSvg(t,w,h){try{var q=qrcode(0,"M");q.addData(t);q.make();var n=q.getModuleCount(),d="",r,c;for(r=0;r<n;r++)for(c=0;c<n;c++)if(q.isDark(r,c))d+="M"+(c+2)+","+(r+2)+"h1v1h-1z";
+ return'<svg viewBox="0 0 '+(n+4)+' '+(n+4)+'" preserveAspectRatio="none" shape-rendering="crispEdges" style="width:'+w+'mm;height:'+h+'mm;display:block;flex:none"><rect width="100%" height="100%" fill="#fff"/><path d="'+d+'" fill="#000"/></svg>'}catch(e){return""}}
 function memoHtml(r){var W=PAPER==58?48:72,fs=PAPER==58?11:12.5,M=["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"],p=String(r.d).split("-"),
  ds=p[2]+" "+M[+p[1]-1]+" "+p[0],code="RX-"+String(r.d).slice(0,7).replace("-","")+"-"+("000"+r.sno).slice(-4),
  dash='border-top:1.5px dashed #000;margin:3mm 0;';
  var row=function(a,b){return b?'<div style="display:flex;justify-content:space-between;gap:3mm;margin:1.4mm 0"><span style="white-space:nowrap">'+a+'</span><span style="text-align:right;font-weight:700;overflow-wrap:anywhere">'+esc(b)+'</span></div>':''};
- var contact=[SHOP_ADDR,SHOP_PHONE].filter(Boolean).map(function(x){return'<div style="font-size:'+(fs-2)+'px">'+esc(x)+'</div>'}).join("");
+ var contact=(SHOP_ADDR||SHOP_PHONE)?'<div style="text-align:center;font-size:'+(fs-1.5)+'px;line-height:1.35;margin-top:3mm">'+(SHOP_ADDR?esc(SHOP_ADDR):'')+(SHOP_PHONE?'<div style="font-weight:700;margin-top:.8mm">'+(/^call/i.test(SHOP_PHONE)?'':'Call: ')+esc(SHOP_PHONE)+'</div>':'')+'</div>':'';
  var LN=parseLines(r).filter(function(x){return x.n||num(x.p)});
  var items=LN.length?'<div style="margin:1.4mm 0 0">PROBLEM</div>'+LN.map(function(x){return'<div style="display:flex;justify-content:space-between;gap:3mm;margin:1mm 0;font-weight:700"><span style="overflow-wrap:anywhere">'+esc(x.n)+'</span><span style="white-space:nowrap">'+(num(x.p)?money(num(x.p)):'')+'</span></div>'}).join(""):'';
- var qr=SHOP_LINK?(SHOP_TYPE=="qr"?qrSvg(SHOP_LINK):c128Svg(SHOP_LINK)+'<div style="text-align:center;font-size:'+(fs-3)+'px;margin-top:1mm;overflow-wrap:anywhere">'+esc(SHOP_LINK.replace(/^https?:\/\//,""))+'</div>'):"";
- var bottom=qr?'<div style="text-align:center;font-size:'+(fs-2)+'px;letter-spacing:1px;margin-bottom:1.5mm">SCAN TO VISIT OUR PAGE</div>'+qr:barSvg(code);
+ var lk=esc(SHOP_LINK.replace(/^https?:\/\//,"")),sc='<div style="font-size:'+(fs-2)+'px;letter-spacing:1px">SCAN TO VISIT OUR PAGE</div>',lt='<div style="font-size:'+(fs-4.5)+'px;margin-top:1.5mm;overflow-wrap:anywhere">'+lk+'</div>',qr="";
+ if(SHOP_LINK)qr=SHOP_TYPE=="qr"?(PAPER==58?'<div style="text-align:center">'+sc+'<div style="margin:1.5mm auto 0;width:30mm">'+qrSvg(SHOP_LINK,30,21)+'</div>'+lt+'</div>':'<div style="display:flex;align-items:center;justify-content:space-between;gap:3mm"><div style="min-width:0">'+sc+lt+'</div>'+qrSvg(SHOP_LINK,32,23)+'</div>'):'<div style="text-align:center">'+sc+'<div style="margin-top:1.5mm">'+c128Svg(SHOP_LINK)+'</div>'+lt+'</div>';
+ var bottom=qr||barSvg(code);
  return'<div class="rc" style="width:'+W+'mm;margin:0 auto;box-sizing:border-box;padding:5mm 4mm 5mm;background:#fff;color:#000;font-family:\'Courier New\',ui-monospace,Menlo,monospace;font-size:'+fs+'px;line-height:1.35">'
- +'<div style="display:flex;justify-content:space-between;align-items:center;gap:3mm"><div><div style="font-size:'+(fs+3)+'px;font-weight:800;letter-spacing:.5px">REPAIR XPERT</div><div style="font-size:'+(fs-2)+'px;letter-spacing:1.5px">CASH MEMO</div>'+contact+'</div><img src="logo.png" alt="" onerror="this.style.display=\'none\'" style="height:12mm;filter:grayscale(1) contrast(1.8)"></div>'
- +'<div style="font-size:'+(fs+14)+'px;font-weight:800;margin:5mm 0 1mm;letter-spacing:-.5px">Tk '+money(r.bill)+'</div>'
- +'<div style="font-size:'+(fs-2)+'px;letter-spacing:1px">'+ds+' | NO #'+("000"+r.sno).slice(-4)+'</div>'
+ +'<div style="display:flex;justify-content:space-between;align-items:center;gap:3mm"><div><div style="font-size:'+(fs+3)+'px;font-weight:800;letter-spacing:.5px">REPAIR XPERT</div><div style="font-size:'+(fs-2)+'px;letter-spacing:1.5px">CASH MEMO</div></div><img src="logo.png" alt="" onerror="this.style.display=\'none\'" style="height:12mm;filter:grayscale(1) contrast(1.8)"></div>'
+ +'<div style="font-size:'+(fs-2)+'px;letter-spacing:1px;margin-top:4mm">'+ds+' | NO #'+("000"+r.sno).slice(-4)+'</div>'
  +'<div style="'+dash+'"></div>'
  +row("NAME",r.mobile)+row("MODEL",r.model)+items
  +'<div style="'+dash+'"></div>'
  +'<div style="display:flex;justify-content:space-between;font-size:'+(fs+3)+'px;font-weight:800"><span>TOTAL</span><span>Tk '+money(r.bill)+'</span></div>'
  +'<div style="text-align:center;margin:6mm 0 3mm;font-size:'+(fs-1)+'px;font-weight:700;letter-spacing:1.5px">THANK YOU!<br>HAVE A NICE DAY!</div>'
- +bottom+'<div style="text-align:center;font-size:'+(fs-3)+'px;letter-spacing:2px;margin-top:1.5mm">'+code+'</div></div>'}
+ +bottom+'<div style="text-align:center;font-size:'+(fs-3)+'px;letter-spacing:2px;margin-top:1.5mm">'+code+'</div>'+(contact?'<div style="border-top:1.5px dashed #000;margin:3mm 0 0"></div>'+contact:'')+'</div>'}
 function printInv(i){memoRow=irows[i];openMemo()}
 function openMemo(){var e=document.getElementById("pv");
  e.innerHTML='<div class="ttl">Receipt print</div><div class="bar"></div><div class="win"><div class="paper" id="pp">'+memoHtml(memoRow)+'<div class="zz"></div></div></div>'
